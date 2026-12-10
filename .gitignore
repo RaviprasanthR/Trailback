@@ -14,3 +14,4 @@ dist/
 # uploaded policy files (runtime storage)
 storage/
 
+*.egg-info/
