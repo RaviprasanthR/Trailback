@@ -6,19 +6,19 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Add `docker-compose.yml` (postgres:16, user/password `trailback`, port 5432) and `docker/initdb.sql` creating databases `trailback` and `trailback_test`
-- [ ] T002 Add fastapi, sqlalchemy>=2, psycopg[binary], uvicorn to `backend/pyproject.toml` dependencies, httpx to dev, `packages = ["engine", "app"]`; reinstall the venv
-- [ ] T003 [P] Scaffold `frontend/` with Vite React TypeScript (`package.json`, `vite.config.ts` proxying `/api` → `http://localhost:8000`, `index.html`, `src/main.tsx`), React Router, Vitest
+- [X] T001 Add `docker-compose.yml` (postgres:16, user/password `trailback`, port 55432 on the host) and `docker/initdb.sql` creating databases `trailback` and `trailback_test`
+- [X] T002 Add fastapi, sqlalchemy>=2, psycopg[binary], uvicorn to `backend/pyproject.toml` dependencies, httpx to dev, `packages = ["engine", "app"]`; reinstall the venv
+- [X] T003 [P] Scaffold `frontend/` with Vite React TypeScript (`package.json`, `vite.config.ts` proxying `/api` → `http://localhost:8000`, `index.html`, `src/main.tsx`), React Router, Vitest
 
 ## Phase 2: Foundational
 
-- [ ] T004 `backend/app/config.py`: `DATABASE_URL`, `TEST_DATABASE_URL`, `TRAILBACK_USER` from env with the quickstart defaults
-- [ ] T005 `backend/app/db.py`: SQLAlchemy engine, `SessionLocal`, `Base`, `get_session` dependency
-- [ ] T006 `backend/app/models.py`: the 12 tables with the constraints in data-model.md (check constraints for every enum: status "draft/active/inactive/rejected", cutoff_unit "seconds/calendar_days/inr", charge_type "percent/fixed/unknown", fee_unit "per_item/per_passenger", request status "open/decided/duplicate", settlement_mode "credit_note/bank_transfer/upi/card_reversal", settlement_status "pending/settled"; partial unique index: one active policy per supplier; `refunds.request_id` PK; `credit_notes.request_id` unique)
-- [ ] T007 `backend/tests/api/conftest.py`: create_all on `trailback_test`, seed once per session, per-test connection + transaction rolled back (`join_transaction_mode="create_savepoint"`), `client` fixture overriding `get_session`; skip API tests with a clear message if the database is unreachable
-- [ ] T008 Test `backend/tests/api/test_seed.py`: counts (50 bookings, 21 requests, 31 suppliers incl. PYT, 31 active policies), every component has `starts_at`, SUP-299 items have null `policy_id`, others link to their supplier's v1, CR-9005 is `duplicate` with an audit event naming CR-9004, reseed changes nothing
-- [ ] T009 `backend/app/seed.py` (`python -m app.seed`): load cities (CITY_TZ map), bookings, components (service_window from engine), payments, fx_rates, suppliers, policies + rules from `backend/seed/policies.json`, requests as open (requested_at IST); idempotent (skip if loaded); run the duplicate scan (research 8) — makes T008 pass
-- [ ] T010 Move the city → timezone map to one place (`backend/app/seed.py`) and import it from `backend/tests/conftest.py`
+- [X] T004 `backend/app/config.py`: `DATABASE_URL`, `TEST_DATABASE_URL`, `TRAILBACK_USER` from env with the quickstart defaults
+- [X] T005 `backend/app/db.py`: SQLAlchemy engine, `SessionLocal`, `Base`, `get_session` dependency
+- [X] T006 `backend/app/models.py`: the 12 tables with the constraints in data-model.md (check constraints for every enum: status "draft/active/inactive/rejected", cutoff_unit "seconds/calendar_days/inr", charge_type "percent/fixed/unknown", fee_unit "per_item/per_passenger", request status "open/decided/duplicate", settlement_mode "credit_note/bank_transfer/upi/card_reversal", settlement_status "pending/settled"; partial unique index: one active policy per supplier; `refunds.request_id` PK; `credit_notes.request_id` unique)
+- [X] T007 `backend/tests/api/conftest.py`: create_all on `trailback_test`, seed once per session, per-test connection + transaction rolled back (`join_transaction_mode="create_savepoint"`), `client` fixture overriding `get_session`; skip API tests with a clear message if the database is unreachable
+- [X] T008 Test `backend/tests/api/test_seed.py`: counts (50 bookings, 21 requests, 31 suppliers incl. PYT, 31 active policies), every component has `starts_at`, SUP-299 items have null `policy_id`, others link to their supplier's v1, CR-9005 is `duplicate` with an audit event naming CR-9004, reseed changes nothing
+- [X] T009 `backend/app/seed.py` (`python -m app.seed`): load cities (CITY_TZ map), bookings, components (service_window from engine), payments, fx_rates, suppliers, policies + rules from `backend/seed/policies.json`, requests as open (requested_at IST); idempotent (skip if loaded); run the duplicate scan (research 8) — makes T008 pass
+- [X] T010 Move the city → timezone map to one place (`backend/app/seed.py`) and import it from `backend/tests/conftest.py`
 
 ## Phase 3: User Story 1 — every open request priced and explained (P1) 🎯 MVP
 

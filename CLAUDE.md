@@ -28,7 +28,7 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 | # | Feature | Branch | State |
 |---|---|---|---|
 | 001 | Refund engine (pure Python) | `001-refund-engine` | implemented: 124 tests pass (26/26 golden); PR #1 open, in review |
-| 002 | Requests, refunds, credit notes (API, DB, seed, UI) | `002-requests-refunds` (from 001) | spec, plan, tasks done (T001–T028); implementing |
+| 002 | Requests, refunds, credit notes (API, DB, seed, UI) | `002-requests-refunds` (from 001) | T001–T010 done (setup, models, seed, duplicate scan; 128 tests pass); next T011 (US1 API tests) |
 | 003 | Supplier and PYT policies (upload, LLM rows, review, approve) | — | not started |
 
 ## Status (2026-12-11)
@@ -39,6 +39,6 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 
 ## Next
 
-1. Implement 002 per `specs/002-requests-refunds/tasks.md` (Postgres via `docker compose up -d db`; API tests use `trailback_test`). Commit per phase.
+1. Implement 002 from T011 per `specs/002-requests-refunds/tasks.md`. Postgres: start Docker Desktop, `docker compose up -d db` (host port **55432**: local Postgres installs hold 5432 and 5433). API tests use `trailback_test`; `tests/api/__init__.py` exists so its conftest doesn't clash. Frontend scaffold in `frontend/` (React 19, Vite, Vitest), no screens yet.
 2. When PR #1 merges, rebase `002-requests-refunds` onto `main`, then open its PR.
 3. Feature 003 (supplier and PYT policies: upload, LLM rows, review, approve), then the full README.
