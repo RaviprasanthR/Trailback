@@ -27,8 +27,8 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 
 | # | Feature | Branch | State |
 |---|---|---|---|
-| 001 | Refund engine (pure Python) | `001-refund-engine` | implemented: 124 tests pass (26/26 golden); PR to main next |
-| 002 | Requests, refunds, credit notes (API, DB, seed, UI) | — | not started |
+| 001 | Refund engine (pure Python) | `001-refund-engine` | implemented: 124 tests pass (26/26 golden); PR #1 open, in review |
+| 002 | Requests, refunds, credit notes (API, DB, seed, UI) | `002-requests-refunds` (from 001) | spec, plan, tasks done (T001–T028); implementing |
 | 003 | Supplier and PYT policies (upload, LLM rows, review, approve) | — | not started |
 
 ## Status (2026-12-11)
@@ -39,6 +39,6 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 
 ## Next
 
-1. Open the pull request `001-refund-engine` → `main`, merge.
-2. Feature 002 (requests, refunds, credit notes: FastAPI + Postgres + seed loader + React screens): `/speckit-specify` on a new branch `002-...`.
+1. Implement 002 per `specs/002-requests-refunds/tasks.md` (Postgres via `docker compose up -d db`; API tests use `trailback_test`). Commit per phase.
+2. When PR #1 merges, rebase `002-requests-refunds` onto `main`, then open its PR.
 3. Feature 003 (supplier and PYT policies: upload, LLM rows, review, approve), then the full README.
