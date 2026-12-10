@@ -27,16 +27,18 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 
 | # | Feature | Branch | State |
 |---|---|---|---|
-| 001 | Refund engine (pure Python) | `001-refund-engine` | spec, plan, tasks done; implementation next |
+| 001 | Refund engine (pure Python) | `001-refund-engine` | implemented: 124 tests pass (26/26 golden); PR to main next |
 | 002 | Requests, refunds, credit notes (API, DB, seed, UI) | — | not started |
 | 003 | Supplier and PYT policies (upload, LLM rows, review, approve) | — | not started |
 
 ## Status (2026-12-11)
 
-- 001: `specs/001-refund-engine/` has spec.md, plan.md, research.md, data-model.md, contracts/engine-api.md, quickstart.md, tasks.md (T001–T024). No code yet.
+- 001 done: `backend/engine/` (types, timing, pricing, checks), `backend/seed/policies.json` (30 suppliers + PYT fee rows, active v1), `backend/tests/` (124 tests; loaders in `tests/conftest.py` read `data/` and the seed). All tasks T001–T024 marked done.
+- Run: `cd backend && .venv/Scripts/python -m pytest -q` (venv: `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`).
+- Gotcha fixed: subtract datetimes in UTC (same-tzinfo subtraction ignores DST) — `engine/timing.py`.
 
 ## Next
 
-1. `/speckit-implement` for 001, starting at T001 (Setup), then Foundational T003–T007 (types, timing, `backend/seed/policies.json`, test loaders).
-2. After US1 (T008–T013): 26/26 golden cases must pass; commit.
-3. Then 002, 003, then the full README.
+1. Open the pull request `001-refund-engine` → `main`, merge.
+2. Feature 002 (requests, refunds, credit notes: FastAPI + Postgres + seed loader + React screens): `/speckit-specify` on a new branch `002-...`.
+3. Feature 003 (supplier and PYT policies: upload, LLM rows, review, approve), then the full README.
