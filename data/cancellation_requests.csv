@@ -1,0 +1,22 @@
+request_id,booking_id,requested_at_ist,cancel,reason
+CR-9001,PYT-26150,2026-12-01 10:05,PYT-26150-C04,"Want to drop this part of the trip, rest stays."
+CR-9002,PYT-26106,2026-12-01 15:50,ALL,Flight timings don't suit us anymore.
+CR-9003,PYT-26111,2026-12-02 12:40,ALL,"Schengen visa appointment delayed, won't make it in time."
+CR-9004,PYT-26122,2026-12-04 18:02,ALL,Personal reasons.
+CR-9005,PYT-26122,2026-12-04 18:09,ALL,Personal reasons.
+CR-9006,PYT-26112,2026-12-05 12:20,ALL,Work commitment came up.
+CR-9007,PYT-26129,2026-12-05 15:05,ALL,Change of plans.
+CR-9008,PYT-26131,2026-12-05 21:20,ALL,Medical emergency.
+CR-9009,PYT-26109,2026-12-06 12:05,ALL,Medical emergency.
+CR-9010,PYT-26107,2026-12-08 10:00,ALL,Death in the family. Need to fly back immediately.
+CR-9011,PYT-26125,2026-12-08 17:35,ALL,Change of plans.
+CR-9012,PYT-26148,2026-12-09 11:05,PYT-26148-C10,"Want to drop this part of the trip, rest stays."
+CR-9013,PYT-26118,2026-12-09 19:45,ALL,Found a better deal elsewhere.
+CR-9014,PYT-26133,2026-12-10 09:15,ALL,Wedding in the family got preponed.
+CR-9015,PYT-26124,2026-12-12 11:05,ALL,"Work commitment came up, cannot take leave."
+CR-9016,PYT-26128,2026-12-13 21:00,ALL,Change of plans.
+CR-9017,PYT-26141,2026-12-15 16:05,PYT-26141-C06,"Want to drop this part of the trip, rest stays."
+CR-9018,PYT-26135,2026-12-15 16:20,ALL,"Father hospitalised, cannot travel."
+CR-9019,PYT-26142,2026-12-17 13:30,ALL,Wife advised bed rest by doctor.
+CR-9020,PYT-26117,2026-12-18 10:30,PYT-26117-C07,"Not feeling well, want to skip the boat tour. Rest of trip as planned."
+CR-9021,PYT-26149,2026-12-18 17:05,ALL,"Health issues, doctor advised against travel."
