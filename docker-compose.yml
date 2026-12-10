@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: trailback
+      POSTGRES_PASSWORD: trailback  # local development only
+      POSTGRES_DB: trailback
+    ports:
+      - "55432:5432"  # 55432 so it never clashes with a local Postgres
+    volumes:
+      - ./docker/initdb.sql:/docker-entrypoint-initdb.d/initdb.sql:ro
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:

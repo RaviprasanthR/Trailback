@@ -12,7 +12,7 @@ python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"
 cd ../frontend && npm install && npm run dev  # http://localhost:5173
 ```
 
-Environment: `DATABASE_URL` (default `postgresql+psycopg://trailback:trailback@localhost:5432/trailback`), `TEST_DATABASE_URL`, `TRAILBACK_USER` (default `Support agent`).
+Environment: `DATABASE_URL` (default `postgresql+psycopg://trailback:trailback@localhost:55432/trailback`), `TEST_DATABASE_URL`, `TRAILBACK_USER` (default `Support agent`).
 
 ## Validation scenarios
 

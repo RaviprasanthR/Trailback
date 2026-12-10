@@ -6,13 +6,13 @@ build-backend = "setuptools.build_meta"
 name = "trailback-backend"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["tzdata"]
+dependencies = ["tzdata", "fastapi", "sqlalchemy>=2", "psycopg[binary]", "uvicorn"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "httpx"]
 
 [tool.setuptools]
-packages = ["engine"]
+packages = ["engine", "app"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

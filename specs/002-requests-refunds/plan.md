@@ -10,7 +10,7 @@ A FastAPI backend over Postgres and a small React app around the 001 engine. A s
 
 ## Technical Context
 
-**Language/Version**: Python 3.12; TypeScript 5 (React 18, Vite)
+**Language/Version**: Python 3.12; TypeScript 5 (React 19, Vite)
 
 **Primary Dependencies**: FastAPI, SQLAlchemy 2, psycopg 3, uvicorn; the 001 `engine` package as-is. Frontend: React, React Router, Vite; no UI library. Tests: pytest + FastAPI TestClient (httpx); Vitest for the frontend's few pure helpers.
 
