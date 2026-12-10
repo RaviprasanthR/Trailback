@@ -1,0 +1,158 @@
+{
+ "CR-9001": {
+  "cat": "Partial drop",
+  "headline": "An easy refund with an odd money trail",
+  "story": "The Mount Batur trek is 34 days away, so the supplier refunds it in full: ₹13,680 back, minus the 5% PYT fee, gives a ₹12,996 refund or a ₹13,680 credit note. The odd part is the payment: the customer paid the ₹1,05,150 balance on 8 Dec, a week after asking to drop part of the trip.",
+  "ask": "Was the request sitting in a queue for a week? Should the balance invoice have been reduced by the dropped item?"
+ },
+ "CR-9002": {
+  "cat": "Change of plans",
+  "headline": "A ₹9 lakh trip cancelled over flight timings, with a time-zone trap on the Paris hotel",
+  "story": "Hotel Rive Gauche checks in 7d 2h after the request in Paris time, which falls in the 30% band (₹32,325). Subtracting IST from Paris time without converting gives 6d 22h and the 100% band (₹1,07,750). The Emirates return is an INR contract with a USD 150/passenger fee. Everything else is outside its free window except visa and insurance.",
+  "ask": "The customer's problem is the flights, not the trip. Lufthansa Flex is fully refundable more than 24h out: offer a re-time before processing a ₹1.4 lakh loss."
+ },
+ "CR-9003": {
+  "cat": "Visa",
+  "headline": "The visa we sold is the reason they are cancelling",
+  "story": "At 36+ days out, hotels, transfers and Jungfraujoch are free. Charges are Emirates USD 150 × 2 passengers on both legs (₹54,600), the non-refundable Eiffel ticket (₹11,680), and visa and insurance. The reason is that the visa appointment was delayed: the visa we sold is why they are cancelling. PYT ops rule visa fees always non-refundable, so ₹21,560 is charged.",
+  "ask": "If VisaEase (our partner) caused the delay, is this our service failure? Offer to postpone rather than cancel."
+ },
+ "CR-9004": {
+  "cat": "Change of plans",
+  "headline": "A clean case: the non-refundable Ubud hotel and the SIA fees drive the charge",
+  "story": "30 days out. Charges: Singapore Airlines Lite SGD 200 × 2 passengers on each of the two legs (₹55,388), the non-refundable Ubud Jungle Retreat (₹45,420), visa and insurance. No judgement calls left.",
+  "ask": "Is the SIA SGD 200/passenger fee charged per flight or per booking? Assumed per flight."
+ },
+ "CR-9005": {
+  "cat": "Change of plans",
+  "headline": "Duplicate of CR-9004: process once",
+  "story": "Same booking, same scope, same reason, 7 minutes later. Probably a double-submit. Processing both would cancel the booking twice and could pay the refund twice.",
+  "ask": "The tool should detect duplicates and link them to the first request instead of computing a second refund."
+ },
+ "CR-9006": {
+  "cat": "Work",
+  "headline": "Marina Bayfront is free by 10 minutes, and the clock keeps running",
+  "story": "The hotel deadline is 72h before the 15:00 SGT check-in on 8 Dec, which is 12:30 IST on 5 Dec. The request came at 12:20 IST. At 30–40 minutes per manual case, the window closes before anyone contacts the hotel, and PYT absorbs ₹89,480. IndiGo is 66h out, inside its 72h window: INR 3,500 × 2.",
+  "ask": "Do we honour the request time or the time we actually cancel with the supplier? The tool should show deadlines about to close, most urgent first."
+ },
+ "CR-9007": {
+  "cat": "Change of plans",
+  "headline": "Only an advance paid: the customer owes ₹87,434 more than they paid",
+  "story": "Paid ₹94,990 of ₹3,79,960. The Paris hotel is under 7 days (100%, ₹53,970). Alpine Lodge Interlaken is 6 days out; its policy says only 'charges apply within 7 days', and PYT ops ruled that means 100% (₹91,290). Total charges ₹1,72,624 plus the ₹9,800 fee, against ₹94,990 paid.",
+  "ask": "Does PYT invoice a customer whose charges exceed what they paid, absorb it, or cap the refund at zero?"
+ },
+ "CR-9008": {
+  "cat": "Medical",
+  "headline": "Medical emergency with an advance paid, and still a clean refund",
+  "story": "11+ days out. Charges are the non-refundable Thai AirAsia saver fare (₹19,470), the street-food walk (₹5,430) and the Air India Express return (₹15,660). The 40% advance (₹75,940) covers them. There is no travel insurance on this booking.",
+  "ask": "Medical reason: a candidate for a goodwill decision, which a person makes. The tool should surface it, not decide it."
+ },
+ "CR-9009": {
+  "cat": "Medical",
+  "headline": "Two-thirds of the trip is non-refundable before anyone reads the reason",
+  "story": "₹1,15,610 of ₹1,70,460 is locked in: Air India Express both ways (₹62,620), the non-refundable Ubud hotel (₹44,850) and the visa (₹8,140). The Seminyak hotel, transfers and trek are free. No insurance was bought. The 'sunrise' trek is recorded at 11:00.",
+  "ask": "Medical reason: a goodwill candidate. Worth noting that this customer had no insurance to fall back on."
+ },
+ "CR-9010": {
+  "cat": "Bereavement",
+  "headline": "The customer is already in Thailand: they need a flight home, not a refund calculation",
+  "story": "The trip started 5 Dec. The request came on 8 Dec at 10:00 IST (11:30 in Thailand). The outbound flight, Bangkok hotel, food walk and insurance are already used (₹87,700). Of what remains: the Phuket transfer is due in 30 minutes (THB 1,500 fee, more than its THB 1,400 price), Patong check-in is in 2h 30m (100%), the Phi Phi tour is still free, and the Thai AirAsia return is non-refundable.",
+  "ask": "Rebook them home first. Travel insurance is in force, and bereavement is normally a claim. Ask Patong for goodwill. 'Cancel ALL' here really means 'cancel what's left'."
+ },
+ "CR-9011": {
+  "cat": "Change of plans",
+  "headline": "The customer owes about ₹1.25 lakh more than they paid",
+  "story": "Paid ₹1,04,330 (30%). Charges are ₹2,25,995: SIA SGD 200 × 4 (₹55,405), the non-refundable Ubud hotel (₹91,690), the Air India Express return (₹62,620) and the visa (₹16,280). PYT has committed non-refundable money to suppliers that it never collected from the customer.",
+  "ask": "Does PYT invoice the difference, absorb it, or cap the refund at zero? It also raises a business question: should advances cover non-refundable exposure?"
+ },
+ "CR-9012": {
+  "cat": "Partial drop",
+  "headline": "Cancelling a non-refundable item: nothing comes back, and our fee makes it −₹816",
+  "story": "The Bangkok Street Food Night Walk is non-refundable once booked. Applying the team's method blindly charges a 5% fee on money we are not returning: the same mistake as worked example 4. The 'night walk' is recorded at 09:30.",
+  "ask": "Tell the agent there is nothing to recover and the customer may as well keep it. No fee should apply where nothing is refunded."
+ },
+ "CR-9013": {
+  "cat": "Better deal",
+  "headline": "A straightforward case with no goodwill angle",
+  "story": "20+ days out. Charges: SIA SGD 200 × 3 passengers on both legs (₹83,108), the non-refundable Universal Studios ticket (₹20,690), visa and insurance. Marina Bayfront and Night Safari are free. The outbound flight leaves at 23:40 on 30 Dec, yet the transfer and check-in are dated the same afternoon.",
+  "ask": "'Found a better deal' is a pricing signal: is a price-match or retention offer worth trying before cancelling ₹4.7 lakh?"
+ },
+ "CR-9014": {
+  "cat": "Family event",
+  "headline": "Two non-refundable fares and an off-file supplier make the charge",
+  "story": "Everything else is far enough out to be free, except the two Air India Express value fares (₹62,620) and Krabi Kayak Adventures (SUP-299, ₹11,470). SUP-299 is missing from supplier_policies.md; PYT ops ruled it non-refundable. No visa or insurance on this booking.",
+  "ask": "Add SUP-299 to the policy file so the next case does not need a ruling. The wedding was moved earlier, so offer new dates rather than a cancellation."
+ },
+ "CR-9015": {
+  "cat": "Work",
+  "headline": "Orchard is free by one day: 'travel date' means check-in",
+  "story": "Orchard Boutique Stays is free 'up to 7 days before the travel date'. PYT ops ruled that travel date is the hotel check-in (20 Dec), 8 days out, so it's free. Read from trip departure (18 Dec) it would have been 100% (₹54,690). Charges: SIA SGD 200 × 2 on both legs (₹55,450), Universal Studios (₹13,880) and the visa. The 23:40 outbound means the 18 Dec Marina check-in date is suspect.",
+  "ask": "The Marina check-in dated before the outbound flight lands looks like a data error; worth confirming with the hotel."
+ },
+ "CR-9016": {
+  "cat": "Change of plans",
+  "headline": "A last-minute cancellation on a day with no exchange rate",
+  "story": "Requested 13 Dec 21:00, 12 hours before the flight. 78% of the value is gone: IndiGo inside 72h (₹7,000), the Siam transfer fee (THB 1,500 on a THB 1,400 ride), the Bangkok hotel at 100%, the food walk, the Krabi hotel at 3.6 days (under 5, so 100%) and the Air India Express return. fx_rates.csv has no rate for 13 Dec, so the higher neighbouring rate (14 Dec) was used. That way PYT never charges less than the fee costs us.",
+  "ask": "Document the FX fallback rule. Is the THB 1,500 fee capped at the transfer's own price?"
+ },
+ "CR-9017": {
+  "cat": "Partial drop",
+  "headline": "A free cancellation, but the transfer to that hotel is left behind",
+  "story": "The Seminyak Shore Hotel is 14 days away, so it's free: ₹47,010 less the 5% fee gives a ₹44,660 refund. But the arrival transfer to Seminyak (C05) is still booked, and the group of 4 has no accommodation for 29–31 Dec in the itinerary.",
+  "ask": "Ask whether the Seminyak transfer goes too, and confirm where they are staying."
+ },
+ "CR-9018": {
+  "cat": "Medical",
+  "headline": "Father in hospital, and on paper the customer owes us ₹34,957",
+  "story": "Paid ₹1,37,750 (30%). The Paris hotel is under 7 days (100%, ₹1,07,680), plus Eiffel (₹11,530), KLM EUR 75 × 2 (₹15,545), visa and insurance: ₹1,62,115 in charges. Lufthansa is still free (3d 9h out). Travel insurance is in force.",
+  "ask": "Insurance claim route first. A strong goodwill candidate: chasing a customer whose father is in hospital is not a good look."
+ },
+ "CR-9019": {
+  "cat": "Medical",
+  "headline": "A medical case where Alpine Lodge's 100% charge tips it to ₹2.27 lakh",
+  "story": "2.5 days out. Charges are ₹2,26,672: the Paris hotel at 100% (₹80,950), Alpine Lodge at 100% within 7 days per PYT ops ruling (₹91,290), Eiffel, KLM EUR 75 × 2, visa and insurance. Jungfraujoch is still free at 6d 23h.",
+  "ask": "Insurance is in force, so there is a claim route. A goodwill candidate."
+ },
+ "CR-9020": {
+  "cat": "Medical",
+  "headline": "23 hours or 24.5? The time zone decides ₹13,790",
+  "story": "The customer is mid-trip in Phuket. The request came on 18 Dec at 10:30 IST, which is 12:00 in Phuket. The Phi Phi tour starts at 11:00 Phuket time the next day: 23h away, inside the 24h no-refund window. Subtracting without converting time zones gives 24.5h and a full refund. With the PYT fee on top, the team's method gives −₹690.",
+  "ask": "A sick customer, mid-trip, an hour past a cutoff: a goodwill call. Insurance is on the booking."
+ },
+ "CR-9021": {
+  "cat": "Medical",
+  "headline": "Early enough that the hotels are free; flight fees and visa make the charge",
+  "story": "21 days out, so all hotels and transfers are free. Charges: Emirates USD 150 × 3 (₹41,216, a USD fee on an INR contract), KLM EUR 75 × 3 (₹23,183), visa (₹32,340) and insurance (₹8,700).",
+  "ask": "Insurance is in force: point the customer to a claim for the non-refundable parts."
+ },
+ "WE-1": {
+  "cat": "Change of plans",
+  "headline": "Our engine reproduces the team's ₹20,760 exactly",
+  "story": "This confirms the team's conventions: supplier % charges apply to our INR sell price, and the 5% PYT fee is charged on the full ₹90,600, including ₹65,310 that is non-refundable anyway. The visa is non-refundable, as PYT ops confirmed.",
+  "ask": "Is charging the PYT fee on non-refundable value intended?"
+ },
+ "WE-2": {
+  "cat": "Partial drop",
+  "headline": "The number is right, but the trip no longer makes sense",
+  "story": "Dropping the Phuket hotel 20 days out is free, so the refund is ₹43,529. But the customer is 'extending Bangkok separately' while the Phuket arrival transfer, the Phi Phi tour and the return flight from Phuket all stay booked. Nobody asked about them.",
+  "ask": "A related-component check would have caught this."
+ },
+ "WE-3": {
+  "cat": "Medical",
+  "headline": "Matches the team's ₹39,395 credit note",
+  "story": "Patong (4 days out) and Ao Nang (6 days out) both land in their 50% bands. A credit note waives the PYT fee (₹4,740). This is the one example where someone remembered to offer a credit note.",
+  "ask": "None on the maths. A medical reason is noted, but no goodwill was applied."
+ },
+ "WE-4": {
+  "cat": "Partial drop",
+  "headline": "The team charged a customer ₹694 for cancelling a non-refundable ticket",
+  "story": "Universal Studios is non-refundable, so the supplier charge is ₹13,870 (100%). Adding 5% PYT fee on top gives a refund of −₹694. Our engine reproduces this only because it applies the team's method; the method is the problem.",
+  "ask": "No fee when nothing is refunded. Tell the customer they lose nothing by keeping the ticket."
+ },
+ "WE-5": {
+  "cat": "Partial drop",
+  "headline": "Matches ₹37,858, but leaves a flight from Krabi on the booking",
+  "story": "The Krabi hotel and transfer are 24 days out, so both are free. The customer is staying on in Bangkok, but the return flight still departs from Krabi (C07).",
+  "ask": "Ask whether the return should be rebooked from Bangkok."
+ }
+}
