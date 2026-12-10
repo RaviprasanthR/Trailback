@@ -1,0 +1,12 @@
+#!/bin/sh
+# Enforce: [<branch> - <feature>] If applied this commit will <change>
+subject=$(head -n1 "$1")
+case "$subject" in Merge*|Revert*|fixup!*|squash!*) exit 0 ;; esac
+branch=$(git branch --show-current)
+if ! printf '%s\n' "$subject" | grep -Eq '^\[[^] ]+ - [a-z0-9-]+\] If applied this commit will [a-z].+'; then
+  echo "commit-msg: subject must be '[<branch> - <feature>] If applied this commit will <change>'" >&2
+  echo "  got: $subject" >&2; exit 1
+fi
+if [ -n "$branch" ] && ! printf '%s\n' "$subject" | grep -Fq "[$branch - "; then
+  echo "commit-msg: branch in subject must be '$branch'" >&2; exit 1
+fi
