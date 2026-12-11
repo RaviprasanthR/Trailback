@@ -5,19 +5,23 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import select
 
-from app.extract import Extraction, OpenAIExtractor, get_extractor
+from app.extract import Extraction, OpenAIExtractor, get_extractor, to_rows
 from app.models import AuditEvent
 from app.seed import policy_texts
 
 SUP102 = policy_texts()["SUP-102"]
-SUP102_ANSWER = {"cutoff_unit": "hours", "rows": [
-    {"cutoff": 168, "includes_cutoff": False, "charge_type": "percent", "charge_percent": 0, "fee_amount": None,
+# numbers as the policy writes them ("7 days", "50%"); our code converts units and refunds
+SUP102_ANSWER = {"rows": [
+    {"cutoff": 7, "cutoff_unit": "days", "includes_cutoff": False, "charge_type": "percent", "percent": 0,
+     "percent_of": "charge", "fee_amount": None,
      "fee_currency": None, "fee_unit": None, "source_quote": "Cancellations more than 7 days prior to arrival: no charge.",
      "flag": None},
-    {"cutoff": 72, "includes_cutoff": True, "charge_type": "percent", "charge_percent": 50, "fee_amount": None,
+    {"cutoff": 3, "cutoff_unit": "days", "includes_cutoff": True, "charge_type": "percent", "percent": 50,
+     "percent_of": "charge", "fee_amount": None,
      "fee_currency": None, "fee_unit": None,
      "source_quote": "Cancellations between 7 and 3 days prior to arrival: 50% of the booking value.", "flag": None},
-    {"cutoff": 0, "includes_cutoff": True, "charge_type": "percent", "charge_percent": 100, "fee_amount": None,
+    {"cutoff": 0, "cutoff_unit": "days", "includes_cutoff": True, "charge_type": "percent", "percent": 100,
+     "percent_of": "charge", "fee_amount": None,
      "fee_currency": None, "fee_unit": None,
      "source_quote": "Cancellations less than 3 days prior to arrival, or no-show: 100% of the booking value.", "flag": None},
 ]}
@@ -73,7 +77,7 @@ def test_rows_drafted_and_call_recorded(client, session, use):
     assert d["checks"]["ok"], d["checks"]
     event = extracted(session, d["id"])
     assert (event["outcome"], event["model"], event["attempts"]) == ("ok", "gpt-4.1-mini", 1)
-    assert event["prompt_version"] == "extract_supplier_policy.v1"
+    assert event["prompt_version"] == "extract_supplier_policy.v2"
     assert (event["input_tokens"], event["output_tokens"]) == (1000, 200)
     call = fake.calls[0]
     assert call["temperature"] == 0 and call["response_format"] is Extraction
@@ -111,8 +115,9 @@ def test_no_llm_configured(client, session):
 def test_fee_currency_other_than_contract_is_flagged(client, use):
     text = policy_texts()["SUP-403"]
     quote = next(line.strip() for line in text.splitlines() if "USD" in line)
-    use(FakeClient(reply({"cutoff_unit": "hours", "rows": [
-        {"cutoff": 0, "includes_cutoff": True, "charge_type": "fixed", "charge_percent": None, "fee_amount": 150,
+    use(FakeClient(reply({"rows": [
+        {"cutoff": 0, "cutoff_unit": "hours", "includes_cutoff": True, "charge_type": "fixed", "percent": None,
+         "percent_of": None, "fee_amount": 150,
          "fee_currency": "USD", "fee_unit": "per_passenger", "source_quote": quote, "flag": None}]})))
     d = new_version(client, "SUP-403", text).json()
     assert "differs from contract currency INR" in d["rows"][0]["flag"]
@@ -168,3 +173,43 @@ def test_uploads_are_read(client, name, data):
 def test_bad_uploads_are_refused(client, name, data, message):
     res = new_version(client, "SUP-299", file=(name, data))
     assert res.status_code == 400 and message in res.json()["detail"]
+
+
+def row(cutoff, unit, percent=None, of="charge", **kw):
+    return {"cutoff": cutoff, "cutoff_unit": unit, "includes_cutoff": True, "charge_type": "percent",
+            "percent": percent, "percent_of": of, "fee_amount": None, "fee_currency": None, "fee_unit": None,
+            "source_quote": "q", "flag": None, **kw}
+
+
+def test_code_does_the_arithmetic():
+    """The model copies numbers as written; days and hours become seconds and a refund % becomes a charge % here."""
+    unit, rows = to_rows(Extraction.model_validate({"rows": [
+        row(2, "days", 100, "refund"), row(36, "hours", 50, "refund"), row(0, "hours", 0, "refund")]}))
+    assert unit == "seconds"
+    assert [(r["cutoff"], r["charge_percent"]) for r in rows] == [(172800, 0), (129600, 50), (0, 100)]
+    unit, rows = to_rows(Extraction.model_validate({"rows": [row(1, "calendar_days", 0), row(0, "calendar_days", 100)]}))
+    assert unit == "calendar_days" and [r["cutoff"] for r in rows] == [1, 0]
+
+
+def test_mixed_units_get_a_retry(client, session, use):
+    mixed = {"rows": [row(2, "calendar_days", 0), row(48, "hours", 50), row(0, "hours", 100)]}
+    fake = use(FakeClient(reply(mixed), reply(SUP102_ANSWER)))
+    d = new_version(client).json()
+    assert len(fake.calls) == 2 and "mix" in fake.calls[1]["messages"][-1]["content"]
+    assert [r["cutoff"] for r in d["rows"]] == [604800, 259200, 0]
+
+
+def test_reasoning_models_get_no_temperature(client, use):
+    from app.main import app
+    fake = FakeClient(reply(SUP102_ANSWER))
+    app.dependency_overrides[get_extractor] = lambda: OpenAIExtractor(fake, "gpt-6-luna")
+    new_version(client)
+    assert "temperature" not in fake.calls[0]
+
+
+def test_cutoff_units_by_policy_kind():
+    """A lone cutoff-0 row has no real unit: elapsed time for a supplier, rupees for PYT; rupees never on a supplier."""
+    only_zero = Extraction.model_validate({"rows": [row(0, "inr", 100)]})
+    assert to_rows(only_zero)[0] == "seconds" and to_rows(only_zero, is_pyt=True)[0] == "inr"
+    with pytest.raises(ValueError, match="rupee"):
+        to_rows(Extraction.model_validate({"rows": [row(50000, "inr", 1), row(0, "inr", 2)]}))

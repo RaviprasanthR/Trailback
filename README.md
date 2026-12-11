@@ -28,7 +28,7 @@ On macOS/Linux use `.venv/bin/` instead of `.venv/Scripts/`. If port 8000 is tak
 Settings (environment): `DATABASE_URL`, `TEST_DATABASE_URL`, `TRAILBACK_USER` and `TRAILBACK_PASSWORD` (required:
 the one login, asked for by the browser on every API call; the name is recorded on every decision and audit event), `OPENAI_API_KEY` (optional: drafts policy rows from
 uploaded text; without it a new version opens empty for manual entry, and pricing never needs it),
-`OPENAI_MODEL` (the model to draft with; no default), `STORAGE_DIR` (uploaded policy files; default `backend/storage`).
+`OPENAI_MODEL` (default `gpt-6-luna`, chosen by the eval), `STORAGE_DIR` (uploaded policy files; default `backend/storage`).
 Set them in the shell or as `KEY=value` lines in `backend/.env` (git-ignored; the shell wins).
 
 The schema is created at startup, without migrations. After pulling a schema change, recreate the local
@@ -37,9 +37,10 @@ database and reseed:
 then `.venv/Scripts/python -m app.seed`.
 
 Extraction eval (calls the real model; sends the sample policy texts to OpenAI):
-`.venv/Scripts/python -m eval.run_eval [--model <model>]` scores the 30 sample policies plus three traps
-(prompt injection, missing charge, foreign-currency fee), prints tokens used, and exits 1 below the thresholds
-(schema 100 %, rows 90 %, injection 100 %).
+`.venv/Scripts/python -m eval.run_eval [--models a,b] [--runs N] [--out results.json]` scores the 30 sample
+policies plus three traps (prompt injection, missing charge, foreign-currency fee) per model and run, prints cost,
+time and why each failed case failed, and exits 1 if any run is below the thresholds (schema 100 %, rows 90 %,
+injection 100 %). How the model was chosen: `docs/decisions/llm-model-choice.md`.
 
 Screens: requests list (live amounts, flags, CSV export) → request screen (timeline, items with policy quotes and
 working, money panel, genuine case, customer explanation, decide) → refunds (to pay, to collect, credit notes,

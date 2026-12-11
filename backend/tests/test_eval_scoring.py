@@ -51,3 +51,11 @@ def test_every_case_scores_its_own_expected_rows_as_correct():
         r = score(expected, text, expected["cutoff_unit"], flagged)
         assert r["rows"] and r["flags"] and r["injection"] in (None, True), name
         assert all(norm(row["source_quote"]) in norm(text) for row in expected["rows"]), name
+
+
+def test_quote_must_be_word_for_word_from_the_text():
+    """Like the review screen's check: any sentence of the policy may back a row, but an invented quote fails."""
+    other_sentence = answer({(1, "source_quote"): "Free cancellation up to 24 hours before."})
+    assert score(EXPECTED, TEXT, "seconds", other_sentence)["rows"]
+    invented = answer({(1, "source_quote"): "Within 24 hours the full price is charged."})
+    assert not score(EXPECTED, TEXT, "seconds", invented)["rows"]
