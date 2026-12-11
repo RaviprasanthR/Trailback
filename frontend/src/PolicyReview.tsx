@@ -100,12 +100,8 @@ export default function PolicyReview() {
         {p.approved_by && <> · approved by {p.approved_by} {p.approved_at && when(p.approved_at)}</>}
       </p>
 
-      {p.extraction && (
-        <p className={p.extraction.outcome === 'ok' ? 'banner' : 'flag'}>
-          {p.extraction.outcome === 'ok'
-            ? `Rows drafted by ${p.extraction.model} (${p.extraction.prompt_version}). Check every row against the text.`
-            : `No rows drafted. ${p.extraction.error}`}
-        </p>
+      {p.extraction && p.extraction.outcome !== 'ok' && (
+        <p className="flag">Could not extract the rules from this policy. Please enter them manually.</p>
       )}
 
       <div className={`checks ${p.checks.ok ? 'ok' : 'failing'}`} role="status">
