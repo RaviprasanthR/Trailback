@@ -1,0 +1,272 @@
+"""Supplier and PYT policy versions: draft, review, approve, reject (design doc Part B, Part C)."""
+import re
+from dataclasses import replace
+from datetime import datetime
+from decimal import Decimal
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session
+
+from engine import check_policy
+from engine.pricing import describe_rule, inr, num
+
+from . import config
+from .models import AuditEvent, Component, FxRate, PolicyRule, Supplier, SupplierPolicy
+from .service import Refused, audit, commit, to_json, to_policy
+
+PYT = "PYT"
+IST = ZoneInfo("Asia/Kolkata")
+CHARGE_TYPES = ("percent", "fixed", "unknown")
+FEE_UNITS = ("per_item", "per_passenger")
+ROW_FIELDS = ("cutoff", "includes_cutoff", "charge_type", "charge_percent", "fee_amount", "fee_currency", "fee_unit",
+              "source_quote", "flag")
+
+
+def norm(text: str) -> str:
+    return re.sub(r"\s+", " ", text or "").strip()
+
+
+def get_policy(session: Session, policy_id: int, lock: bool = False) -> SupplierPolicy:
+    q = select(SupplierPolicy).where(SupplierPolicy.id == policy_id)
+    p = session.scalar(q.with_for_update() if lock else q)
+    if p is None:
+        raise Refused(404, f"No policy version {policy_id}.")
+    return p
+
+
+def get_supplier(session: Session, supplier_id: str) -> Supplier:
+    s = session.get(Supplier, supplier_id)
+    if s is None:
+        raise Refused(404, f"No supplier {supplier_id}.")
+    return s
+
+
+def draft_only(p: SupplierPolicy) -> None:
+    if p.status != "draft":
+        raise Refused(409, f"Version {p.version_no} is {p.status}; only a draft can change. Edit it as a new version.")
+
+
+def no_other_draft(session: Session, supplier_id: str) -> None:
+    draft = session.scalar(select(SupplierPolicy).where(SupplierPolicy.supplier_id == supplier_id,
+                                                        SupplierPolicy.status == "draft"))
+    if draft is not None:
+        raise Refused(409, f"{supplier_id} already has a draft (v{draft.version_no}, id {draft.id}); review it first.")
+
+
+def rows_json(p: SupplierPolicy) -> list[dict]:
+    return to_json([{f: getattr(r, f) for f in ("seq", *ROW_FIELDS)} for r in p.rules])
+
+
+# ---- checks and what the review screen shows ----
+
+def run_checks(session: Session, p: SupplierPolicy):
+    currency = None if p.supplier_id == PYT else get_supplier(session, p.supplier_id).contract_currency
+    fx = set(session.scalars(select(FxRate.currency).distinct()))
+    return check_policy(to_policy(p), p.source_text, currency, fx)
+
+
+def label(rule, unit: str) -> str:
+    if unit == "inr":
+        charge = f"{num(rule.charge_percent)}%" if rule.charge_type == "percent" else "charge not set"
+        return f"row {rule.seq}: on the part above {inr(Decimal(rule.cutoff))} → {charge}"
+    if rule.charge_type == "unknown":  # describe the timing, say the charge is missing
+        when = describe_rule(replace(rule, charge_type="percent", charge_percent=Decimal(0)), unit)
+        return when.rsplit(" → ", 1)[0] + " → charge not set"
+    try:
+        return describe_rule(rule, unit)
+    except (AttributeError, TypeError):  # fixed fee missing amount, currency or unit: the checks say which
+        return f"row {rule.seq}: charge incomplete"
+
+
+def detail(session: Session, p: SupplierPolicy) -> dict:
+    result = run_checks(session, p)
+    text = norm(p.source_text)
+    engine_rules = {r.seq: r for r in to_policy(p).rules}
+    supplier = get_supplier(session, p.supplier_id)
+    events = session.scalars(select(AuditEvent).where(AuditEvent.entity == "policy",
+                                                      AuditEvent.entity_id == str(p.id)).order_by(AuditEvent.id)).all()
+    extraction = next((e.after for e in reversed(events) if e.action == "extracted"), None)
+    rows = rows_json(p)
+    for row in rows:
+        row["label"] = label(engine_rules[row["seq"]], p.cutoff_unit)
+        row["quote_found"] = bool(norm(row["source_quote"])) and norm(row["source_quote"]) in text
+    return to_json({
+        "id": p.id, "supplier": {"supplier_id": supplier.supplier_id, "name": supplier.name,
+                                 "service_type": supplier.service_type, "contract_currency": supplier.contract_currency},
+        "version_no": p.version_no, "status": p.status, "cutoff_unit": p.cutoff_unit, "source_text": p.source_text,
+        "source_filename": p.source_filename, "has_file": file_path(p).is_file(), "reviewer_note": p.reviewer_note,
+        "created_by": p.created_by, "created_at": p.created_at, "approved_by": p.approved_by,
+        "approved_at": p.approved_at, "rows": rows,
+        "checks": {"ok": result.ok, "failures": [{"seq": s, "message": m} for s, m in result.failures]},
+        "extraction": extraction,
+        "audit": [{"action": e.action, "before": e.before, "after": e.after, "reason": e.reason, "actor": e.actor,
+                   "at": e.at} for e in events],
+    })
+
+
+def policy_detail(session: Session, policy_id: int) -> dict:
+    return detail(session, get_policy(session, policy_id))
+
+
+# ---- creating versions ----
+
+def file_path(p: SupplierPolicy) -> Path:
+    return Path(config.STORAGE_DIR) / "policies" / str(p.id) / (p.source_filename or "-")
+
+
+def new_version(session: Session, supplier_id: str, text: str, filename: str, rules=(), unit=None,
+                copied_from=None) -> SupplierPolicy:
+    get_supplier(session, supplier_id)
+    no_other_draft(session, supplier_id)
+    last = session.scalar(select(func.max(SupplierPolicy.version_no)).where(SupplierPolicy.supplier_id == supplier_id))
+    p = SupplierPolicy(supplier_id=supplier_id, version_no=(last or 0) + 1, status="draft",
+                       cutoff_unit=unit or ("inr" if supplier_id == PYT else "seconds"), source_text=text,
+                       source_filename=filename, created_by=config.USER)
+    p.rules = [PolicyRule(seq=r.seq, **{f: getattr(r, f) for f in ROW_FIELDS}) for r in rules]
+    session.add(p)
+    session.flush()
+    audit(session, "policy", str(p.id), "created", None,
+          {"version_no": p.version_no, "source_filename": filename, "copied_from": copied_from})
+    return p
+
+
+def create_version(session: Session, supplier_id: str, text: str, filename: str, file_bytes: bytes | None,
+                   extractor) -> dict:
+    """A new draft from pasted or uploaded text; the LLM drafts the rows when one is configured."""
+    if not norm(text):
+        raise Refused(400, "The policy text is empty; paste the text or upload a file with readable text.")
+    p = new_version(session, supplier_id, text, filename)
+    if file_bytes is not None:
+        path = file_path(p)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(file_bytes)
+    draft_rows(session, p, extractor)
+    commit(session)
+    return detail(session, p)
+
+
+def draft_rows(session: Session, p: SupplierPolicy, extractor) -> None:
+    if extractor is None:
+        audit(session, "policy", str(p.id), "extracted", None,
+              {"outcome": "skipped", "error": "LLM not configured: enter the rows by hand."})
+        return
+    raise NotImplementedError  # T014
+
+
+def copy_version(session: Session, policy_id: int) -> dict:
+    """Edit an active or inactive version: a new draft with the same rows and text (FR-013)."""
+    src = get_policy(session, policy_id)
+    if src.status not in ("active", "inactive"):
+        raise Refused(409, f"Only an approved version can be edited as a new version (this one is {src.status}).")
+    p = new_version(session, src.supplier_id, src.source_text, src.source_filename, src.rules, src.cutoff_unit,
+                    copied_from=src.id)
+    commit(session)
+    return detail(session, p)
+
+
+# ---- editing a draft ----
+
+def clean_rows(p: SupplierPolicy, unit: str, rows: list[dict]) -> list[dict]:
+    allowed = ("inr",) if p.supplier_id == PYT else ("seconds", "calendar_days")
+    if unit not in allowed:
+        raise Refused(400, f"Cutoff unit must be {' or '.join(allowed)} for {p.supplier_id}.")
+    out = []
+    for i, r in enumerate(rows, start=1):
+        if r.get("charge_type") not in CHARGE_TYPES:
+            raise Refused(400, f"Row {i}: charge type must be one of {', '.join(CHARGE_TYPES)}.")
+        if r.get("fee_unit") not in (None, *FEE_UNITS):
+            raise Refused(400, f"Row {i}: fee unit must be per_item or per_passenger.")
+        if r.get("cutoff") is None or int(r["cutoff"]) < 0:
+            raise Refused(400, f"Row {i}: cutoff must be 0 or more.")
+        out.append({"seq": i, "cutoff": int(r["cutoff"]), "includes_cutoff": bool(r.get("includes_cutoff")),
+                    "charge_type": r["charge_type"], "charge_percent": r.get("charge_percent"),
+                    "fee_amount": r.get("fee_amount"), "fee_currency": (r.get("fee_currency") or None),
+                    "fee_unit": r.get("fee_unit"), "source_quote": r.get("source_quote") or "",
+                    "flag": (r.get("flag") or "").strip() or None})
+    return out
+
+
+def replace_rows(session: Session, p: SupplierPolicy, unit: str, rows: list[dict]) -> None:
+    """Whole-set save (research 11); the checks' added flags go onto rows that have none."""
+    p.cutoff_unit = unit
+    p.rules = [PolicyRule(**r) for r in rows]
+    session.flush()
+    for seq, flag in run_checks(session, p).added_flags:
+        row = next(r for r in p.rules if r.seq == seq)
+        row.flag = row.flag or flag
+
+
+def save_rows(session: Session, policy_id: int, unit: str, rows: list[dict]) -> dict:
+    p = get_policy(session, policy_id, lock=True)
+    draft_only(p)
+    before = {"cutoff_unit": p.cutoff_unit, "rows": rows_json(p)}
+    replace_rows(session, p, unit, clean_rows(p, unit, rows))
+    audit(session, "policy", str(p.id), "rows_saved", before, {"cutoff_unit": p.cutoff_unit, "rows": rows_json(p)})
+    commit(session)
+    return detail(session, p)
+
+
+def set_note(session: Session, policy_id: int, note: str | None) -> dict:
+    p = get_policy(session, policy_id, lock=True)
+    draft_only(p)
+    note = (note or "").strip() or None
+    if note != p.reviewer_note:
+        audit(session, "policy", str(p.id), "note_changed", {"reviewer_note": p.reviewer_note}, {"reviewer_note": note})
+        p.reviewer_note = note
+        commit(session)
+    return detail(session, p)
+
+
+# ---- approve / reject ----
+
+def approve(session: Session, policy_id: int) -> dict:
+    """All together (FR-011): previous active → inactive, this → active, unlinked items linked, audited."""
+    p = get_policy(session, policy_id, lock=True)
+    draft_only(p)
+    result = run_checks(session, p)
+    if not result.ok:
+        raise Refused(400, "Approval checks failing: " + "; ".join(m for _, m in result.failures))
+    previous = session.scalar(select(SupplierPolicy).where(SupplierPolicy.supplier_id == p.supplier_id,
+                                                           SupplierPolicy.status == "active").with_for_update())
+    if previous is not None:
+        previous.status = "inactive"
+        session.flush()  # the one-active index must see the old one go first
+    p.status, p.approved_by, p.approved_at = "active", config.USER, datetime.now(IST)
+    linked = session.execute(update(Component).where(Component.supplier_id == p.supplier_id,
+                                                     Component.policy_id.is_(None)).values(policy_id=p.id)).rowcount
+    audit(session, "policy", str(p.id), "approved", {"status": "draft"},
+          {"status": "active", "replaced": previous.id if previous else None, "items_linked": linked})
+    commit(session)
+    return detail(session, p)
+
+
+def reject(session: Session, policy_id: int, reason: str | None) -> dict:
+    p = get_policy(session, policy_id, lock=True)
+    draft_only(p)
+    reason = (reason or "").strip()
+    if not reason:
+        raise Refused(400, "Give a reason for rejecting this version.")
+    p.status = "rejected"
+    audit(session, "policy", str(p.id), "rejected", {"status": "draft"}, {"status": "rejected"}, reason)
+    commit(session)
+    return detail(session, p)
+
+
+# ---- suppliers ----
+
+def versions(session: Session, supplier_id: str) -> list[dict]:
+    get_supplier(session, supplier_id)
+    out = []
+    for p in session.scalars(select(SupplierPolicy).where(SupplierPolicy.supplier_id == supplier_id)
+                             .order_by(SupplierPolicy.version_no.desc())):
+        costs = session.scalars(select(AuditEvent.after).where(AuditEvent.entity == "policy",
+                                                               AuditEvent.entity_id == str(p.id),
+                                                               AuditEvent.action == "extracted"))
+        cost = sum((Decimal(str(a.get("cost_usd") or 0)) for a in costs), Decimal(0))
+        out.append(to_json({"id": p.id, "version_no": p.version_no, "status": p.status,
+                            "source_filename": p.source_filename, "created_by": p.created_by,
+                            "created_at": p.created_at, "approved_by": p.approved_by, "approved_at": p.approved_at,
+                            "reviewer_note": p.reviewer_note, "cost_usd": cost if cost else None}))
+    return out

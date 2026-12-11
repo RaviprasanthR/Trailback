@@ -38,7 +38,9 @@ def session(db_engine):
 
 @pytest.fixture
 def client(session):
+    from app.extract import get_extractor
     from app.main import app
     app.dependency_overrides[get_session] = lambda: session
+    app.dependency_overrides[get_extractor] = lambda: None  # never the network; extraction tests swap in fakes
     yield TestClient(app)
     app.dependency_overrides.clear()

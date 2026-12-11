@@ -3,13 +3,13 @@ import csv
 import io
 from decimal import Decimal
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from . import config, service
+from . import config, extract, policies, service
 from .db import get_session
 from .service import Refused
 
@@ -96,3 +96,84 @@ class Category(BaseModel):
 @app.patch("/api/requests/{request_id}/category")
 def change_category(request_id: str, body: Category, session: Session = Depends(get_session)):
     return service.set_category(session, request_id, body.reason_category)
+
+
+# ---- supplier and PYT policies (feature 003) ----
+
+@app.get("/api/suppliers/{supplier_id}/policies")
+def supplier_versions(supplier_id: str, session: Session = Depends(get_session)):
+    return policies.versions(session, supplier_id)
+
+
+@app.post("/api/suppliers/{supplier_id}/policies")
+async def new_policy_version(supplier_id: str, file: UploadFile | None = File(None), text: str | None = Form(None),
+                             session: Session = Depends(get_session), extractor=Depends(extract.get_extractor)):
+    if file is not None and file.filename:
+        data = await file.read(config.MAX_UPLOAD_BYTES + 1)
+        source, filename, raw = extract.read_text(file.filename, data), file.filename, data
+    else:
+        source, filename, raw = text or "", "pasted.txt", None
+    return policies.create_version(session, supplier_id, source, filename, raw, extractor)
+
+
+@app.post("/api/policies/{policy_id}/copy")
+def copy_policy(policy_id: int, session: Session = Depends(get_session)):
+    return policies.copy_version(session, policy_id)
+
+
+@app.get("/api/policies/{policy_id}")
+def get_policy(policy_id: int, session: Session = Depends(get_session)):
+    return policies.policy_detail(session, policy_id)
+
+
+class RowIn(BaseModel):
+    cutoff: int
+    includes_cutoff: bool = False
+    charge_type: str
+    charge_percent: Decimal | None = None
+    fee_amount: Decimal | None = None
+    fee_currency: str | None = None
+    fee_unit: str | None = None
+    source_quote: str = ""
+    flag: str | None = None
+
+
+class RowsIn(BaseModel):
+    cutoff_unit: str
+    rows: list[RowIn]
+
+
+@app.put("/api/policies/{policy_id}/rows")
+def save_policy_rows(policy_id: int, body: RowsIn, session: Session = Depends(get_session)):
+    return policies.save_rows(session, policy_id, body.cutoff_unit, [r.model_dump() for r in body.rows])
+
+
+class NoteIn(BaseModel):
+    reviewer_note: str | None = None
+
+
+@app.patch("/api/policies/{policy_id}")
+def set_policy_note(policy_id: int, body: NoteIn, session: Session = Depends(get_session)):
+    return policies.set_note(session, policy_id, body.reviewer_note)
+
+
+@app.post("/api/policies/{policy_id}/approve")
+def approve_policy(policy_id: int, session: Session = Depends(get_session)):
+    return policies.approve(session, policy_id)
+
+
+class ReasonIn(BaseModel):
+    reason: str | None = None
+
+
+@app.post("/api/policies/{policy_id}/reject")
+def reject_policy(policy_id: int, body: ReasonIn, session: Session = Depends(get_session)):
+    return policies.reject(session, policy_id, body.reason)
+
+
+@app.get("/api/policies/{policy_id}/file")
+def policy_file(policy_id: int, session: Session = Depends(get_session)):
+    path = policies.file_path(policies.get_policy(session, policy_id))
+    if not path.is_file():
+        raise Refused(404, "No uploaded file for this version (it was pasted or seeded).")
+    return FileResponse(path, filename=path.name)

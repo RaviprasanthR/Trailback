@@ -53,6 +53,7 @@ class SupplierPolicy(Base):
         one_of("status", "draft", "active", "inactive", "rejected"),
         one_of("cutoff_unit", "seconds", "calendar_days", "inr"),
         Index("one_active_policy", "supplier_id", unique=True, postgresql_where=text("status = 'active'")),
+        Index("one_draft_policy", "supplier_id", unique=True, postgresql_where=text("status = 'draft'")),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     supplier_id: Mapped[str] = mapped_column(ForeignKey("suppliers.supplier_id"))
@@ -60,6 +61,7 @@ class SupplierPolicy(Base):
     status: Mapped[str]
     cutoff_unit: Mapped[str]
     source_filename: Mapped[str | None]
+    source_text: Mapped[str] = mapped_column(Text, server_default="")
     reviewer_note: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[str]
     approved_by: Mapped[str | None]
