@@ -84,7 +84,7 @@ export default function PolicyReview() {
 
   return (
     <section>
-      <p><Link to={isPyt ? '/pyt' : '/suppliers'}>← {isPyt ? 'PYT policy' : 'Suppliers'}</Link></p>
+      <p><Link to={isPyt ? '/policies/pyt' : '/policies/suppliers'}>← {isPyt ? 'PYT policy' : 'Supplier policies'}</Link></p>
       <div className="title-row">
         <h1>{p.supplier.name} <span className="muted">{p.supplier.supplier_id} · {p.supplier.service_type} · {p.supplier.contract_currency}</span>
           {' '}v{p.version_no} <span className={`status ${p.status}`}>{p.status}</span></h1>

@@ -104,8 +104,9 @@ From the worked examples in `data/worked_examples.md` and PYT ops rulings.
    - **Credit notes**: rows of `credit_notes`, with amount and expiry.
    - **Settled**: anything marked done.
    - Each tab shows count and total. "Mark settled" (cash modes only) requires a reference and writes an audit event.
-4. **Suppliers**: list of suppliers; expanding one shows its policy versions (B2). The `PYT` row is not listed here.
-5. **PYT policy**: its fee rows, edited the same way (Part C).
+4. **Policies**: one menu with two tabs.
+   - **Suppliers**: list of suppliers; expanding one shows its policy versions (B2). The `PYT` row is not listed here.
+   - **PYT**: its fee rows, edited the same way (Part C).
 
 ### A7. Data model
 

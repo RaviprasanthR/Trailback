@@ -36,7 +36,7 @@ export default function Suppliers() {
 
   return (
     <section>
-      <h1>Suppliers</h1>
+      <h1>Supplier policies</h1>
       {panel && <NewVersion supplierId={panel} onCancel={() => setPanel(null)} />}
 
       <div className="filters">
