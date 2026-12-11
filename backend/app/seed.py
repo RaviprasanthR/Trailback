@@ -65,7 +65,7 @@ def seed(session: Session) -> None:
     """Idempotent: loads everything once, then only re-runs the duplicate scan."""
     if session.scalar(select(Booking.booking_id).limit(1)) is None:
         load(session)
-    mark_duplicates(session)
+    mark_duplicates(session, SEEDED_BY)
     session.flush()
 
 

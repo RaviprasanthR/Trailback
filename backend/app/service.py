@@ -28,9 +28,10 @@ class Refused(Exception):
         self.status, self.message = status, message
 
 
-def audit(session: Session, entity: str, entity_id: str, action: str, before=None, after=None, reason=None):
+def audit(session: Session, entity: str, entity_id: str, action: str, before=None, after=None, reason=None,
+          actor=None):
     session.add(AuditEvent(entity=entity, entity_id=entity_id, action=action, before=before, after=after,
-                           reason=reason, actor=config.USER))
+                           reason=reason, actor=actor or config.USER))
 
 
 def items_in_scope(session: Session, request: CancellationRequest) -> frozenset[str]:
@@ -40,7 +41,7 @@ def items_in_scope(session: Session, request: CancellationRequest) -> frozenset[
     return frozenset(s.strip() for s in request.scope.split(",") if s.strip())
 
 
-def mark_duplicates(session: Session) -> None:
+def mark_duplicates(session: Session, actor: str) -> None:
     """A request on the same booking and items as an earlier open or decided request is a duplicate (A5.10)."""
     seen: dict[tuple[str, frozenset[str]], str] = {}
     requests = session.scalars(select(CancellationRequest).order_by(
@@ -52,7 +53,7 @@ def mark_duplicates(session: Session) -> None:
         if key in seen and r.status == "open":
             r.status = "duplicate"
             audit(session, "request", r.request_id, "marked_duplicate", {"status": "open"},
-                  {"status": "duplicate", "duplicate_of": seen[key]})
+                  {"status": "duplicate", "duplicate_of": seen[key]}, actor=actor)
         else:
             seen.setdefault(key, r.request_id)
 
