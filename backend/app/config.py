@@ -1,5 +1,19 @@
-"""Settings from the environment (no secrets in the repo)."""
+"""Settings from the environment, or from backend/.env (git-ignored; no secrets in the repo)."""
 import os
+from pathlib import Path
+
+
+def load_env(path: Path) -> None:
+    """KEY=VALUE lines; a variable already set in the shell wins."""
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        key, sep, value = line.partition("=")
+        if sep and not key.strip().startswith("#"):
+            os.environ.setdefault(key.strip(), value.strip().strip('"\''))
+
+
+load_env(Path(__file__).resolve().parents[1] / ".env")
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql+psycopg://trailback:trailback@localhost:55432/trailback")
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "postgresql+psycopg://trailback:trailback@localhost:55432/trailback_test")

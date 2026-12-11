@@ -29,6 +29,7 @@ Settings (environment): `DATABASE_URL`, `TEST_DATABASE_URL`, `TRAILBACK_USER` (t
 decision and audit event; default `Support agent`), `OPENAI_API_KEY` (optional: drafts policy rows from
 uploaded text; without it a new version opens empty for manual entry, and pricing never needs it),
 `OPENAI_MODEL` (default `gpt-4.1-mini`), `STORAGE_DIR` (uploaded policy files; default `backend/storage`).
+Set them in the shell or as `KEY=value` lines in `backend/.env` (git-ignored; the shell wins).
 
 The schema is created at startup, without migrations. After pulling a schema change, recreate the local
 database and reseed:
