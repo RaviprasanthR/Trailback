@@ -47,7 +47,7 @@ def test_manual_draft_approved_prices_the_kayak(client, session):
 
     saved = save(client, draft["id"], KAYAK_ROWS).json()
     assert saved["checks"]["ok"] and [r["seq"] for r in saved["rows"]] == [1, 2]
-    assert all(r["quote_found"] for r in saved["rows"]) and saved["rows"][1]["label"].endswith("full charge (100%)")
+    assert all(r["quote_found"] for r in saved["rows"]) and saved["rows"][1]["label"].endswith("100% charge")
 
     approved = client.post(f"/api/policies/{draft['id']}/approve").json()
     assert approved["status"] == "active" and approved["approved_by"] == "agent"
@@ -182,9 +182,9 @@ def test_labels_read_each_row_as_a_range(client):
     draft = new_draft(client, text=KAYAK_TEXT + "\nWithin 2 hours: 100% charge.")
     middle = {**KAYAK_ROWS[1], "cutoff": 7200, "charge_percent": 50}
     labels = [r["label"] for r in save(client, draft["id"], [KAYAK_ROWS[0], middle, KAYAK_ROWS[1]]).json()["rows"]]
-    assert labels == ["Cancelled more than 24 hours before the start: free",
+    assert labels == ["Cancelled more than 24 hours before the start: 0% charge",
                       "Cancelled between 2 hours (included) and 24 hours (included) before the start: 50% charge",
-                      "Cancelled less than 2 hours before the start: full charge (100%)"]
+                      "Cancelled less than 2 hours before the start: 100% charge"]
 
 
 def test_label_wording():
@@ -192,7 +192,7 @@ def test_label_wording():
     from app.policies import label
     from engine.types import Rule
     first = Rule(1, 3, True, "percent", Decimal(0))
-    assert label(first, "calendar_days", None, "hotel") == "Cancelled 3 calendar days or more before check-in: free"
+    assert label(first, "calendar_days", None, "hotel") == "Cancelled 3 calendar days or more before check-in: 0% charge"
     last = Rule(2, 0, True, "fixed", fee_amount=Decimal(50), fee_currency="EUR", fee_unit="per_passenger")
     assert label(last, "calendar_days", first, "hotel") == "Cancelled less than 3 calendar days before check-in: EUR 50 per passenger"
     only = Rule(1, 0, True, "unknown")

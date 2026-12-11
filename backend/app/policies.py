@@ -81,8 +81,7 @@ def label(rule, unit: str, prev=None, service_type: str = "") -> str:
     if rule.charge_type == "unknown":
         charge = "charge not set"
     elif rule.charge_type == "percent" and rule.charge_percent is not None:
-        p = rule.charge_percent
-        charge = "free" if p == 0 else "full charge (100%)" if p == 100 else f"{num(p)}% charge"
+        charge = f"{num(rule.charge_percent)}% charge"
     elif rule.fee_amount and rule.fee_currency and rule.fee_unit:
         charge = f"{rule.fee_currency} {num(rule.fee_amount)} {rule.fee_unit.replace('_', ' ')}"
     else:  # the checks say what is missing
