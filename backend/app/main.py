@@ -100,6 +100,23 @@ def change_category(request_id: str, body: Category, session: Session = Depends(
 
 # ---- supplier and PYT policies (feature 003) ----
 
+@app.get("/api/suppliers")
+def suppliers(q: str = "", type: str = "", drafts: bool = False, session: Session = Depends(get_session)):
+    return policies.list_suppliers(session, q, type, drafts)
+
+
+class SupplierIn(BaseModel):
+    supplier_id: str
+    name: str
+    service_type: str
+    contract_currency: str
+
+
+@app.post("/api/suppliers")
+def add_supplier(body: SupplierIn, session: Session = Depends(get_session)):
+    return policies.add_supplier(session, **body.model_dump())
+
+
 @app.get("/api/suppliers/{supplier_id}/policies")
 def supplier_versions(supplier_id: str, session: Session = Depends(get_session)):
     return policies.versions(session, supplier_id)

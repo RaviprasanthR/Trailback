@@ -283,3 +283,35 @@ def versions(session: Session, supplier_id: str) -> list[dict]:
                             "created_at": p.created_at, "approved_by": p.approved_by, "approved_at": p.approved_at,
                             "reviewer_note": p.reviewer_note, "cost_usd": cost if cost else None}))
     return out
+
+
+def list_suppliers(session: Session, q: str = "", service_type: str = "", drafts: bool = False) -> dict:
+    """FR-015: every supplier but PYT, with its active and draft versions; drafts waiting counted over all."""
+    open_versions = session.scalars(select(SupplierPolicy).where(SupplierPolicy.status.in_(("active", "draft")))).all()
+    by = {(p.supplier_id, p.status): {"id": p.id, "version_no": p.version_no} for p in open_versions}
+    rows = []
+    for s in session.scalars(select(Supplier).where(Supplier.supplier_id != PYT).order_by(Supplier.supplier_id)):
+        row = {"supplier_id": s.supplier_id, "name": s.name, "service_type": s.service_type,
+               "contract_currency": s.contract_currency, "active": by.get((s.supplier_id, "active")),
+               "draft": by.get((s.supplier_id, "draft"))}
+        if q and q.lower() not in f"{s.supplier_id} {s.name}".lower():
+            continue
+        if (service_type and s.service_type != service_type) or (drafts and row["draft"] is None):
+            continue
+        rows.append(row)
+    waiting = sum(1 for sid, status in by if status == "draft" and sid != PYT)
+    return {"drafts_waiting": waiting, "rows": rows}
+
+
+def add_supplier(session: Session, supplier_id: str, name: str, service_type: str, contract_currency: str) -> dict:
+    fields = {"supplier_id": supplier_id.strip(), "name": name.strip(), "service_type": service_type.strip(),
+              "contract_currency": contract_currency.strip().upper()}
+    blank = [k for k, v in fields.items() if not v]
+    if blank:
+        raise Refused(400, f"Fill in {', '.join(blank)}.")
+    if session.get(Supplier, fields["supplier_id"]) is not None:
+        raise Refused(409, f"Supplier {fields['supplier_id']} already exists.")
+    session.add(Supplier(**fields))
+    audit(session, "supplier", fields["supplier_id"], "added", None, fields)
+    commit(session)
+    return fields

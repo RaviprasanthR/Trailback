@@ -128,3 +128,13 @@ select { font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-
 .row-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
 .review-footer { margin-top: 16px; display: grid; gap: 8px; }
 .review-footer label { display: grid; gap: 4px; }
+
+/* suppliers */
+.filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.filters button.active { background: var(--amber-bg); border-color: var(--amber); }
+.filters input, .filters select, .panel input, .panel select, .panel textarea { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; }
+button.link { border: 0; background: none; padding: 0; color: inherit; font-weight: 600; }
+.panel { display: grid; gap: 10px; margin-bottom: 16px; max-width: 640px; }
+.panel label { display: grid; gap: 4px; }
+.versions { margin: 4px 0 8px; font-size: 13px; }
+td .flag { padding: 2px 8px; margin: 0; }
