@@ -140,3 +140,39 @@ def test_copy_keeps_the_reviewer_note_so_a_ruled_version_stays_approvable(client
     v1 = session.scalars(select(SupplierPolicy).where(SupplierPolicy.supplier_id == "SUP-109")).one()
     draft = client.post(f"/api/policies/{v1.id}/copy").json()
     assert draft["reviewer_note"] == v1.reviewer_note and draft["checks"]["ok"]
+
+
+# ---- US4: PYT's own fee bands ----
+
+def pyt_v1(session):
+    from app.models import SupplierPolicy
+    return session.scalars(select(SupplierPolicy).where(SupplierPolicy.supplier_id == "PYT")).one()
+
+
+def pyt_fee(client, rid):
+    return client.get(f"/api/requests/{rid}").json()["calculation"]["totals"]["pyt_fee"]
+
+
+def test_pyt_bands_are_edited_and_approved_like_a_supplier_policy(client, session):
+    client.post("/api/requests/CR-9010/decide", json={"settlement_mode": "upi", "final_amount_inr": "9099"})
+    decided_fee = session.get(Refund, "CR-9010").breakdown["totals"]["pyt_fee"]
+    assert pyt_fee(client, "CR-9004") == "8346"
+
+    draft = client.post(f"/api/policies/{pyt_v1(session).id}/copy").json()
+    assert (draft["cutoff_unit"], len(draft["rows"])) == ("inr", 3)
+    rows = [{k: r[k] for k in ("cutoff", "includes_cutoff", "charge_type", "charge_percent", "source_quote")}
+            for r in draft["rows"]]
+
+    fixed = [{**rows[0], "charge_type": "fixed", "charge_percent": None, "fee_amount": "500", "fee_currency": "INR",
+              "fee_unit": "per_item"}, *rows[1:]]
+    saved = client.put(f"/api/policies/{draft['id']}/rows", json={"cutoff_unit": "inr", "rows": fixed}).json()
+    assert "row 1: PYT fee rows must be percentages" in [f["message"] for f in saved["checks"]["failures"]]
+
+    rows[0]["charge_percent"] = "2"  # the top band, above ₹2,00,000
+    saved = client.put(f"/api/policies/{draft['id']}/rows", json={"cutoff_unit": "inr", "rows": rows}).json()
+    assert saved["checks"]["ok"], saved["checks"]
+    assert client.post(f"/api/policies/{draft['id']}/approve").json()["status"] == "active"
+
+    assert pyt_fee(client, "CR-9004") != "8346"
+    assert session.get(Refund, "CR-9010").breakdown["totals"]["pyt_fee"] == decided_fee  # stored at decision
+    assert "PYT" not in [r["supplier_id"] for r in client.get("/api/suppliers").json()["rows"]]

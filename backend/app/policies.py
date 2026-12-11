@@ -204,6 +204,8 @@ def clean_rows(p: SupplierPolicy, unit: str, rows: list[dict]) -> list[dict]:
 def replace_rows(session: Session, p: SupplierPolicy, unit: str, rows: list[dict]) -> None:
     """Whole-set save (research 11); the checks' added flags go onto rows that have none."""
     p.cutoff_unit = unit
+    p.rules.clear()
+    session.flush()  # old rows go before new ones take their (policy, seq) slots
     p.rules = [PolicyRule(**r) for r in rows]
     session.flush()
     for seq, flag in run_checks(session, p).added_flags:

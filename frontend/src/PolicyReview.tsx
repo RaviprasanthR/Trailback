@@ -137,7 +137,7 @@ export default function PolicyReview() {
 
         <div className="card rows">
           <div className="title-row">
-            <h3>Rows <span className="muted">(lead = time before the service starts{isPyt ? '; PYT: value cancelled' : ''})</span></h3>
+            <h3>Rows <span className="muted">({isPyt ? 'bands on the value cancelled, in rupees' : 'lead = time before the service starts'})</span></h3>
             {!isPyt && (
               <label>Cutoff unit{' '}
                 <select value={unit} disabled={!editable} onChange={(e) => { setUnit(e.target.value as typeof unit); setDirty(true) }}>

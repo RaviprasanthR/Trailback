@@ -67,7 +67,7 @@ class SupplierPolicy(Base):
     approved_by: Mapped[str | None]
     approved_at: Mapped[datetime | None] = mapped_column(TZ)
     created_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
-    rules: Mapped[list["PolicyRule"]] = relationship(order_by="PolicyRule.seq")
+    rules: Mapped[list["PolicyRule"]] = relationship(order_by="PolicyRule.seq", cascade="all, delete-orphan")
 
 
 class PolicyRule(Base):

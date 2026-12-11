@@ -43,8 +43,8 @@
 
 ## Phase 6: User Story 4 — PYT fee bands (P2)
 
-- [ ] T019 [US4] Tests in `backend/tests/api/test_policy_review.py`: PYT copy → draft with 3 rows in `inr`; a fixed-fee row → "PYT fee rows must be percentages"; set top band to 2 %, approve → CR-9004's live `pyt_fee` changes from 8346; a request decided before keeps its stored fee; PYT not in `GET /suppliers`
-- [ ] T020 [US4] Any backend changes the T019 tests need (expected: none beyond T008/T009) and `frontend/src/PytPolicy.tsx`: active rows as bands (above ₹x: y %), versions, "Edit as new version" → review screen; nav link and route `/pyt`
+- [X] T019 [US4] Tests in `backend/tests/api/test_policy_review.py`: PYT copy → draft with 3 rows in `inr`; a fixed-fee row → "PYT fee rows must be percentages"; set top band to 2 %, approve → CR-9004's live `pyt_fee` changes from 8346; a request decided before keeps its stored fee; PYT not in `GET /suppliers`
+- [X] T020 [US4] Any backend changes the T019 tests need (expected: none beyond T008/T009) and `frontend/src/PytPolicy.tsx`: active rows as bands (above ₹x: y %), versions, "Edit as new version" → review screen; nav link and route `/pyt`
 
 ## Phase 7: User Story 5 — extraction eval (P3)
 

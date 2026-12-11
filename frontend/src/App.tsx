@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom'
 import { api } from './api'
 import PolicyReview from './PolicyReview'
+import PytPolicy from './PytPolicy'
 import Suppliers from './Suppliers'
 import Refunds from './Refunds'
 import RequestScreen from './RequestScreen'
@@ -21,6 +22,7 @@ export default function App() {
           <NavLink to="/" end>Requests</NavLink>
           <NavLink to="/refunds">Refunds</NavLink>
           <NavLink to="/suppliers">Suppliers</NavLink>
+          <NavLink to="/pyt">PYT policy</NavLink>
         </nav>
         <span className="muted">{user}</span>
       </header>
@@ -30,6 +32,7 @@ export default function App() {
           <Route path="/requests/:id" element={<RequestScreen />} />
           <Route path="/refunds" element={<Refunds />} />
           <Route path="/suppliers" element={<Suppliers />} />
+          <Route path="/pyt" element={<PytPolicy />} />
           <Route path="/policies/:id" element={<PolicyReview />} />
         </Routes>
       </main>
