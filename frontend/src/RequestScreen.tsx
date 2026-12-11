@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, FLAG_LABELS, type Calculation, type Line, type RequestDetail } from './api'
 import { lead, rupees, when } from './format'
@@ -12,11 +12,14 @@ export default function RequestScreen() {
   const { id } = useParams()
   const [data, setData] = useState<RequestDetail | null>(null)
   const [error, setError] = useState('')
+  const load = useCallback(() => {
+    api<RequestDetail>(`/requests/${id}`).then(setData, (e: Error) => setError(e.message))
+  }, [id])
 
   useEffect(() => {
     setData(null)
-    api<RequestDetail>(`/requests/${id}`).then(setData, (e: Error) => setError(e.message))
-  }, [id])
+    load()
+  }, [load])
 
   if (error) return <p className="error" role="alert">{error}</p>
   if (!data) return <p className="muted">Loading {id}…</p>
@@ -52,6 +55,12 @@ export default function RequestScreen() {
           <Items calc={calc} />
           <h2>Money</h2>
           <MoneyPanel data={data} calc={calc} />
+          {(data.status === 'open' || data.refund?.settlement_status === 'pending') && (
+            <>
+              <h2>{data.status === 'open' ? 'Decide' : 'Change the pending refund'}</h2>
+              <DecisionForm key={data.refund?.final_amount_inr ?? 'open'} data={data} calc={calc} onSaved={load} />
+            </>
+          )}
         </>
       )}
 
@@ -228,6 +237,77 @@ function MoneyPanel({ data, calc }: { data: RequestDetail; calc: Calculation }) 
         </div>
       )}
     </div>
+  )
+}
+
+const MODES = [
+  ['credit_note', 'Credit note (PYT fee waived)'], ['bank_transfer', 'Bank transfer'], ['upi', 'UPI'],
+  ['card_reversal', 'Card reversal'],
+] as const
+
+/** Decide an open request, or change a pending refund (same rules; the server has the final word). */
+function DecisionForm({ data, calc, onSaved }: { data: RequestDetail; calc: Calculation; onSaved: () => void }) {
+  const t = calc.totals
+  const calculatedFor = (m: string) => (m === 'credit_note' ? t.credit_note_option : t.refund)
+  const refund = data.refund
+  const [mode, setMode] = useState(refund?.settlement_mode ?? 'bank_transfer')
+  const [final, setFinal] = useState(refund ? String(Number(refund.final_amount_inr)) : t.refund)
+  const [reason, setReason] = useState(refund?.override_reason ?? '')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const calculated = calculatedFor(mode)
+  const needsReason = calc.incomplete || Number(final) !== Number(calculated)
+  const creditNoteBlocked = mode === 'credit_note' && Number(final) <= 0
+
+  function pickMode(m: string) {
+    setMode(m)
+    if (!refund) setFinal(calculatedFor(m))  // prefill by mode while deciding
+  }
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault()
+    setSaving(true)
+    setError('')
+    const body = JSON.stringify({ settlement_mode: mode, final_amount_inr: final, override_reason: reason || null })
+    try {
+      if (refund) await api(`/refunds/${data.request.request_id}`, { method: 'PATCH', body })
+      else await api(`/requests/${data.request.request_id}/decide`, { method: 'POST', body })
+      onSaved()
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form className="card decide" onSubmit={save}>
+      <fieldset>
+        <legend>Settlement</legend>
+        {MODES.map(([value, label]) => (
+          <label key={value} className="radio">
+            <input type="radio" name="mode" value={value} checked={mode === value} onChange={() => pickMode(value)} />
+            {label} <span className="muted">calculated {rupees(calculatedFor(value))}</span>
+          </label>
+        ))}
+      </fieldset>
+      <label>
+        Final amount (₹, negative = customer owes)
+        <input type="number" step="1" required value={final} onChange={(e) => setFinal(e.target.value)} />
+      </label>
+      <label>
+        Reason {needsReason ? <strong>(required{calc.incomplete ? ': calculation incomplete' : ': amount changed'})</strong>
+          : <span className="muted">(optional)</span>}
+        <textarea rows={2} required={needsReason} value={reason} onChange={(e) => setReason(e.target.value)}
+                  placeholder="e.g. Patong waived the hotel charge after call, ref 4471" />
+      </label>
+      {creditNoteBlocked && <p className="error">A credit note needs a final amount above zero.</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      <button className="primary" disabled={saving || creditNoteBlocked || (needsReason && !reason.trim())}>
+        {saving ? 'Saving…' : refund ? 'Save change' : `Decide: ${rupees(final)} by ${mode.replace('_', ' ')}`}
+      </button>
+    </form>
   )
 }
 

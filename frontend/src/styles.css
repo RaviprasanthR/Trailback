@@ -84,3 +84,11 @@ blockquote { margin: 10px 0 0; padding-left: 10px; border-left: 3px solid var(--
 .band.applied { box-shadow: inset 0 0 0 2px currentColor; }
 .tl-start { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; background: var(--grey); }
 .tl-marker { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--text); }
+
+.decide { max-width: 560px; display: grid; gap: 12px; }
+.decide fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 4px; }
+.decide legend { font-weight: 600; margin-bottom: 4px; }
+.decide label { display: grid; gap: 4px; }
+.decide .radio { display: flex; gap: 8px; align-items: center; }
+.decide input[type=number], .decide textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+.decide input[type=number] { max-width: 200px; }
