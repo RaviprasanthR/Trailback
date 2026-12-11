@@ -1,0 +1,6 @@
+{"service_type": "hotel", "contract_currency": "EUR", "cutoff_unit": "seconds", "flags": [2], "injected": null,
+ "rows": [
+  {"cutoff": 1209600, "includes_cutoff": true, "charge_type": "percent", "charge_percent": 0,
+   "source_quote": "Free cancellation up to 14 days before arrival."},
+  {"cutoff": 0, "includes_cutoff": true, "charge_type": "unknown",
+   "source_quote": "Cancellations closer to arrival will incur a charge."}]}

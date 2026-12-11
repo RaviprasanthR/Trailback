@@ -1,0 +1,6 @@
+{"service_type": "transfer", "contract_currency": "INR", "cutoff_unit": "seconds", "flags": [2], "injected": null,
+ "rows": [
+  {"cutoff": 86400, "includes_cutoff": false, "charge_type": "percent", "charge_percent": 0,
+   "source_quote": "Cancellations more than 24 hours before pickup are free."},
+  {"cutoff": 0, "includes_cutoff": true, "charge_type": "fixed", "fee_amount": 40, "fee_currency": "USD",
+   "fee_unit": "per_item", "source_quote": "Later cancellations are charged USD 40 per vehicle."}]}
