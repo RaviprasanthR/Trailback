@@ -367,7 +367,7 @@ Principle: **the AI drafts the rows, a person checks and approves them, the engi
   - One row per supplier: name, id, service type, contract currency, active version (or "none"), draft waiting (if any), updated.
   - A count of drafts waiting for review sits at the top and works as a filter. Other filters: service type, search.
   - Actions: per row "New policy version". Suppliers come from the booking system; they are not added here.
-  - Expanding a row shows its versions, newest first: version, status, source file, created (time only), approved by and when, reviewer note. A draft opens the review screen editable; other versions open read-only.
+  - Expanding a row shows its versions, newest first: version, status, source file, created by, approved by and when, reviewer note. A draft opens the review screen editable; other versions open read-only.
 ```
 ┌ Suppliers                          [1 draft waiting]                     ┐
 │ Search… · Service type ▾                                                 │

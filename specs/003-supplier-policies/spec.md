@@ -49,7 +49,7 @@ The reviewer picks a supplier (or adds one), uploads a PDF, Word, text or Markdo
 
 ### User Story 3 - See suppliers and their versions (Priority: P2)
 
-The reviewer sees every supplier with its active version and any draft waiting, filters by service type, searches by name or id, sees a count of drafts waiting, expands a supplier to see all its versions (status, source file, created time, approved by and when, reviewer note).
+The reviewer sees every supplier with its active version and any draft waiting, filters by service type, searches by name or id, sees a count of drafts waiting, expands a supplier to see all its versions (status, source file, created by, approved by and when, reviewer note).
 
 **Why this priority**: The entry point to the policy work; the review itself (US1/US2) carries the risk.
 
