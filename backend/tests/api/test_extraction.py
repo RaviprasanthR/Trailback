@@ -77,7 +77,7 @@ def test_rows_drafted_and_call_recorded(client, session, use):
     assert d["checks"]["ok"], d["checks"]
     event = extracted(session, d["id"])
     assert (event["outcome"], event["model"], event["attempts"]) == ("ok", "gpt-4.1-mini", 1)
-    assert event["prompt_version"] == "extract_supplier_policy.v2"
+    assert event["prompt_version"] == "extract_supplier_policy.v3"
     assert (event["input_tokens"], event["output_tokens"]) == (1000, 200)
     call = fake.calls[0]
     assert call["temperature"] == 0 and call["response_format"] is Extraction
