@@ -5,6 +5,7 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from engine import price_request
@@ -13,7 +14,8 @@ from engine.timing import IST, IST_TYPES
 from engine.types import Booking as EBooking, Flag, Item, Policy, Request, Rule
 
 from . import config
-from .models import (AuditEvent, Booking, CancellationRequest, Component, FxRate, Refund, SupplierPolicy)
+from .models import (AuditEvent, Booking, CancellationRequest, Component, CreditNote, FxRate, Refund,
+                     SupplierPolicy)
 
 DAY = 86400
 LIST_FLAGS = ("balance_due", "close_to_deadline", "no_policy")  # engine/calculation flags shown on the list
@@ -221,6 +223,108 @@ def summary(session: Session, req: CancellationRequest) -> dict:
 def list_requests(session: Session) -> list[dict]:
     reqs = session.scalars(select(CancellationRequest).order_by(CancellationRequest.request_id))
     return [summary(session, r) for r in reqs]
+
+
+# ---- deciding ----
+
+MODES = ("credit_note", "bank_transfer", "upi", "card_reversal")
+
+
+def today() -> date:
+    return datetime.now(ZoneInfo(IST)).date()
+
+
+def in_a_year(d: date) -> date:
+    try:
+        return d.replace(year=d.year + 1)
+    except ValueError:  # 29 Feb
+        return d.replace(year=d.year + 1, day=28)
+
+
+def check_decision(breakdown: dict, mode: str, final: Decimal, reason: str | None) -> None:
+    """Data-model rules: known mode; a reason for any change or an incomplete calculation; credit note > 0."""
+    if mode not in MODES:
+        raise Refused(400, f"Unknown settlement mode '{mode}'.")
+    t = breakdown["totals"]
+    calculated = Decimal(t["credit_note_option"] if mode == "credit_note" else t["refund"])
+    if breakdown["incomplete"] and not reason:
+        raise Refused(400, "The calculation is incomplete: give a reason for the final amount.")
+    if final != calculated and not reason:
+        raise Refused(400, f"The final amount differs from the calculated {plain(calculated)}: give a reason.")
+    if mode == "credit_note" and final <= 0:
+        raise Refused(400, "A credit note needs a final amount above zero.")
+
+
+def close_if_done(session: Session, refund: Refund, customer: str) -> None:
+    """A credit note is issued and settled at once; a final amount of zero needs no payment."""
+    if refund.settlement_mode == "credit_note":
+        note = CreditNote(id=f"CN-{refund.request_id}", request_id=refund.request_id, booking_id=refund.booking_id,
+                          customer=customer, amount_inr=refund.final_amount_inr, expires_on=in_a_year(today()))
+        session.add(note)
+        audit(session, "credit_note", note.id, "issued", None,
+              to_json({"amount_inr": note.amount_inr, "expires_on": note.expires_on}))
+    if refund.settlement_mode == "credit_note" or refund.final_amount_inr == 0:
+        refund.settlement_status, refund.settled_by, refund.settled_at = "settled", config.USER, datetime.now(ZoneInfo(IST))
+
+
+def decide(session: Session, request_id: str, mode: str, final: Decimal, reason: str | None) -> dict:
+    req = get_request(session, request_id, lock=True)
+    if req.status != "open":
+        raise Refused(409, f"{request_id} is {req.status}; only open requests can be decided.")
+    reason = (reason or "").strip() or None
+    breakdown = calculate(session, req)
+    check_decision(breakdown, mode, final, reason)
+    t = {k: Decimal(v) for k, v in breakdown["totals"].items() if k != "pyt_fee_working"}
+    refund = Refund(request_id=req.request_id, booking_id=req.booking_id, paid_inr=t["paid"],
+                    supplier_charges_inr=t["supplier_charges"], pyt_fee_inr=t["pyt_fee"],
+                    calculated_refund_inr=t["refund"], calculated_credit_note_inr=t["credit_note_option"],
+                    settlement_mode=mode, final_amount_inr=final, override_reason=reason, breakdown=breakdown,
+                    settlement_status="pending")
+    session.add(refund)
+    req.status = "decided"
+    cancelled = [l["component_id"] for l in breakdown["lines"] if l["status"] == "cancel"]
+    for c in session.scalars(select(Component).where(Component.component_id.in_(cancelled))):
+        c.is_active = False
+    audit(session, "request", req.request_id, "decided", {"status": "open"},
+          {"status": "decided", "settlement_mode": mode, "final_amount_inr": plain(final),
+           "calculated_inr": plain(t["credit_note_option"] if mode == "credit_note" else t["refund"])}, reason)
+    close_if_done(session, refund, req.booking.customer)
+    commit(session)
+    return refund_json(refund)
+
+
+def update_refund(session: Session, request_id: str, changes: dict) -> dict:
+    """Mode, final amount or reason of a pending refund; the stored calculation never changes."""
+    req = get_request(session, request_id, lock=True)
+    refund = session.get(Refund, request_id)
+    if refund is None:
+        raise Refused(404, f"No refund for {request_id}.")
+    if refund.settlement_status == "settled":
+        raise Refused(409, f"The refund for {request_id} is settled and can no longer be changed.")
+    fields = ("settlement_mode", "final_amount_inr", "override_reason")
+    before = {k: getattr(refund, k) for k in fields}
+    after = before | {k: v for k, v in changes.items() if k in fields and v is not None}
+    after["final_amount_inr"] = Decimal(after["final_amount_inr"])
+    after["override_reason"] = (after["override_reason"] or "").strip() or None
+    check_decision(refund.breakdown, after["settlement_mode"], after["final_amount_inr"], after["override_reason"])
+    diff = [k for k in fields if after[k] != before[k]]
+    if not diff:
+        return refund_json(refund)
+    for k in diff:
+        setattr(refund, k, after[k])
+    audit(session, "refund", request_id, "changed", to_json({k: before[k] for k in diff}),
+          to_json({k: after[k] for k in diff}), after["override_reason"])
+    close_if_done(session, refund, req.booking.customer)
+    commit(session)
+    return refund_json(refund)
+
+
+def commit(session: Session) -> None:
+    try:
+        session.commit()
+    except IntegrityError:  # e.g. a second decision on the same request saved at the same moment
+        session.rollback()
+        raise Refused(409, "Someone else saved this first; reload to see it.")
 
 
 def request_detail(session: Session, request_id: str) -> dict:

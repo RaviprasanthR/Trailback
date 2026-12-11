@@ -35,9 +35,9 @@
 
 **Independent test**: decide CR-9010 and CR-9004 via the API; check refund, items, credit note, audit.
 
-- [ ] T017 [US2] Test `backend/tests/api/test_decide.py`: CR-9010 bank transfer 54809 with reason → decided, refund stores calculated 9099/14176, final, reason, breakdown; its cancel items inactive; audit event; CR-9010 changed amount without reason → 400; CR-9004 credit note → final default 123002, credit note `CN-CR-9004` expiring decision date + 12 months, settled; credit note with 0 → 400; deciding twice → 409; deciding CR-9005 → 409; decided request GET returns stored breakdown even after an FX row is changed; PATCH pending refund audited with before/after; PATCH settled → 409; second request on a booking (labelled invented) sees `already_cancelled` and reduced paid
-- [ ] T018 [US2] `backend/app/service.py`: `decide()`, `update_refund()` (lock request `FOR UPDATE`, validation per data-model rules, one transaction, audit events with actor from config) — makes T017 pass
-- [ ] T019 [US2] `backend/app/main.py`: `POST /api/requests/{id}/decide`, `PATCH /api/refunds/{id}`
+- [X] T017 [US2] Test `backend/tests/api/test_decide.py`: CR-9010 bank transfer 54809 with reason → decided, refund stores calculated 9099/14176, final, reason, breakdown; its cancel items inactive; audit event; CR-9010 changed amount without reason → 400; CR-9004 credit note → final default 123002, credit note `CN-CR-9004` expiring decision date + 12 months, settled; credit note with 0 → 400; deciding twice → 409; deciding CR-9005 → 409; decided request GET returns stored breakdown even after an FX row is changed; PATCH pending refund audited with before/after; PATCH settled → 409; second request on a booking (labelled invented) sees `already_cancelled` and reduced paid
+- [X] T018 [US2] `backend/app/service.py`: `decide()`, `update_refund()` (lock request `FOR UPDATE`, validation per data-model rules, one transaction, audit events with actor from config) — makes T017 pass
+- [X] T019 [US2] `backend/app/main.py`: `POST /api/requests/{id}/decide`, `PATCH /api/refunds/{id}`
 - [ ] T020 [US2] `frontend/src/RequestScreen.tsx`: Decide panel (mode, final amount prefilled by mode, reason required when changed or incomplete, server errors shown), decided view (stored breakdown, refund details, edit while pending)
 
 ## Phase 5: User Story 3 — refunds queue (P2)

@@ -1,9 +1,12 @@
 """HTTP API (specs/002-requests-refunds/contracts/http-api.md). Run: uvicorn app.main:app --reload"""
 import csv
 import io
+from decimal import Decimal
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from . import config, service
@@ -16,6 +19,12 @@ app = FastAPI(title="Trailback")
 @app.exception_handler(Refused)
 def refused(_: Request, exc: Refused):
     return JSONResponse({"detail": exc.message}, status_code=exc.status)
+
+
+@app.exception_handler(RequestValidationError)
+def invalid(_: Request, exc: RequestValidationError):
+    problems = "; ".join(f"{e['loc'][-1]}: {e['msg']}" for e in exc.errors())
+    return JSONResponse({"detail": f"Invalid input ({problems})."}, status_code=400)
 
 
 @app.get("/api/config")
@@ -42,3 +51,25 @@ def export_requests(session: Session = Depends(get_session)):
 @app.get("/api/requests/{request_id}")
 def get_request(request_id: str, session: Session = Depends(get_session)):
     return service.request_detail(session, request_id)
+
+
+class Decision(BaseModel):
+    settlement_mode: str
+    final_amount_inr: Decimal
+    override_reason: str | None = None
+
+
+class RefundChange(BaseModel):
+    settlement_mode: str | None = None
+    final_amount_inr: Decimal | None = None
+    override_reason: str | None = None
+
+
+@app.post("/api/requests/{request_id}/decide")
+def decide(request_id: str, body: Decision, session: Session = Depends(get_session)):
+    return service.decide(session, request_id, body.settlement_mode, body.final_amount_inr, body.override_reason)
+
+
+@app.patch("/api/refunds/{request_id}")
+def change_refund(request_id: str, body: RefundChange, session: Session = Depends(get_session)):
+    return service.update_refund(session, request_id, body.model_dump(exclude_unset=True))
