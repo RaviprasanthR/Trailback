@@ -92,3 +92,9 @@ blockquote { margin: 10px 0 0; padding-left: 10px; border-left: 3px solid var(--
 .decide .radio { display: flex; gap: 8px; align-items: center; }
 .decide input[type=number], .decide textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
 .decide input[type=number] { max-width: 200px; }
+
+.tabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 12px; }
+.tabs button.active { border-bottom-color: var(--text); font-weight: 600; }
+.settle { display: flex; gap: 6px; align-items: center; }
+.settle input { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; width: 180px; }

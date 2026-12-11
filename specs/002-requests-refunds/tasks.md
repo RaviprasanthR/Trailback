@@ -44,7 +44,7 @@
 
 - [X] T021 [US3] Test `backend/tests/api/test_refunds.py`: after decisions, each tab's rows, count and total; settle without ref → 400; settle a credit note → 400; settle with ref → settled, audit event, appears under Settled; settle again → 409
 - [X] T022 [US3] `backend/app/service.py` `refunds_tab()`, `settle()`; `backend/app/main.py` `GET /api/refunds`, `POST /api/refunds/{id}/settle` — makes T021 pass
-- [ ] T023 [US3] `frontend/src/Refunds.tsx`: four tabs with count and total, Mark settled with reference
+- [X] T023 [US3] `frontend/src/Refunds.tsx`: four tabs with count and total, Mark settled with reference
 
 ## Phase 6: User Story 4 — genuine cases and customer explanation (P3)
 
