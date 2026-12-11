@@ -143,15 +143,6 @@ cd backend && .venv/bin/python -m pytest -q      # engine and API tests (API tes
 cd frontend && npm test                          # frontend unit tests
 ```
 
-**Extraction eval** (calls OpenAI and sends it the sample policy texts):
-
-```bash
-cd backend && .venv/bin/python -m eval.run_eval --models gpt-6-luna --runs 1
-```
-
-It scores the 30 sample supplier policies plus four trap texts, prints cost and time, and exits 1 if a run is
-below the pass bar.
-
 ## Good to know
 
 - **Commit messages** follow `[<branch> - <feature>] If applied this commit will <change>`. Turn on the check
