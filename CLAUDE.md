@@ -29,15 +29,18 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 |---|---|---|---|
 | 001 | Refund engine (pure Python) | `001-refund-engine` | merged (PR #1) |
 | 002 | Requests, refunds, credit notes (API, DB, seed, UI) | `002-requests-refunds` | merged (PR #2): 187 backend + 6 frontend tests |
-| 003 | Supplier and PYT policies (upload, LLM rows, review, approve) | `003-supplier-policies` (from main) | spec, plan, tasks done (24 tasks); next T001 |
+| 003 | Supplier and PYT policies (upload, LLM rows, review, approve) | `003-supplier-policies` (from main) | implemented (T001–T024): 221 backend + 9 frontend tests; PR next |
 
 ## Status (2026-12-11)
 
 - 001 done: `backend/engine/` (types, timing, pricing, checks), `backend/seed/policies.json` (30 suppliers + PYT fee rows, active v1), `backend/tests/` (124 tests; loaders in `tests/conftest.py` read `data/` and the seed). All tasks T001–T024 marked done.
 - Run: `cd backend && .venv/Scripts/python -m pytest -q` (venv: `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`).
 - Gotcha fixed: subtract datetimes in UTC (same-tzinfo subtraction ignores DST) — `engine/timing.py`.
+- 003 done: `app/policies.py` (versions, rows, checks, approve/reject, suppliers), `app/extract.py` (file reading, OpenAI structured call, retry, cost), `prompts/*.v1.md`, `eval/` (run_eval + traps); screens Suppliers, PolicyReview, PytPolicy. Dev DB recreated and reseeded; it now holds SUP-299 v1 (manual, active) and a rejected SUP-101 v2 from the walkthrough.
+- Gotchas: saving rows deletes the old ones first (flush) because of the (policy, seq) unique key; the chrome-devtools `fill` on a multi-line textarea doesn't fire React's onChange (use a native setter + input event).
 
 ## Next
 
-1. Implement 003 from T001 per `specs/003-supplier-policies/tasks.md`. Postgres: start Docker Desktop, `docker compose up -d db` (host port **55432**). API tests use `trailback_test` and a fake extractor (no key, no network). Port 8000 is taken by a Docker container here: run `uvicorn app.main:app --port 8010` (no `--reload`: it misses changes on this drive) and `API_URL=http://localhost:8010 npx vite`. The schema gains `source_text`: drop and reseed the dev database.
-2. Then PR for 003, then the full README.
+1. Open the PR for 003 (`003-supplier-policies` → main). The eval (`python -m eval.run_eval`) has not been run: it needs `OPENAI_API_KEY`; run it once with a key to confirm the pinned model.
+2. Then the full README.
+- Local run: Postgres via `docker compose up -d db` (port **55432**); port 8000 is taken here, so `uvicorn app.main:app --port 8010` (no `--reload`: it misses changes on this drive) and `API_URL=http://localhost:8010 npx vite`.

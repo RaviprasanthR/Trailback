@@ -53,8 +53,8 @@
 
 ## Phase 8: Polish
 
-- [ ] T023 Recreate the local database, reseed, run the quickstart scenarios in the browser (no key: manual SUP-299 flow; PYT change; reject; copy)
-- [ ] T024 Update `README.md` (policies screens, `OPENAI_API_KEY`, eval command, recreate-database note) and `CLAUDE.md` (status, next); full test run green
+- [X] T023 Recreate the local database, reseed, run the quickstart scenarios in the browser (no key: manual SUP-299 flow; PYT change; reject; copy)
+- [X] T024 Update `README.md` (policies screens, `OPENAI_API_KEY`, eval command, recreate-database note) and `CLAUDE.md` (status, next); full test run green
 
 ## Dependencies
 
