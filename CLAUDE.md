@@ -28,7 +28,7 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 | # | Feature | Branch | State |
 |---|---|---|---|
 | 001 | Refund engine (pure Python) | `001-refund-engine` | implemented: 124 tests pass (26/26 golden); PR #1 open, in review |
-| 002 | Requests, refunds, credit notes (API, DB, seed, UI) | `002-requests-refunds` (from 001) | T001–T016 done (US1: API list/detail/CSV + list and request screens; 154 backend + 6 frontend tests); next T017 (US2 decide tests) |
+| 002 | Requests, refunds, credit notes (API, DB, seed, UI) | `002-requests-refunds` (from 001) | T001–T028 done (US1–US4: list, request screen, decide, refunds queue, genuine case, explanation; 187 backend + 6 frontend tests; quickstart checked in the browser) |
 | 003 | Supplier and PYT policies (upload, LLM rows, review, approve) | — | not started |
 
 ## Status (2026-12-11)
@@ -39,6 +39,6 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 
 ## Next
 
-1. Implement 002 from T017 per `specs/002-requests-refunds/tasks.md`. Postgres: start Docker Desktop, `docker compose up -d db` (host port **55432**: local Postgres installs hold 5432 and 5433). API tests use `trailback_test`; `tests/api/__init__.py` exists so its conftest doesn't clash. Port 8000 is taken by a Docker container here: run `uvicorn app.main:app --port 8010` and `API_URL=http://localhost:8010 npx vite` (proxy target defaults to 8000).
+1. 002 is complete; review it, then open its PR after PR #1 (step 2). Postgres: start Docker Desktop, `docker compose up -d db` (host port **55432**: local Postgres installs hold 5432 and 5433). API tests use `trailback_test`; `tests/api/__init__.py` exists so its conftest doesn't clash. Port 8000 is taken by a Docker container here: run `uvicorn app.main:app --port 8010` and `API_URL=http://localhost:8010 npx vite` (proxy target defaults to 8000).
 2. When PR #1 merges, rebase `002-requests-refunds` onto `main`, then open its PR.
 3. Feature 003 (supplier and PYT policies: upload, LLM rows, review, approve), then the full README.

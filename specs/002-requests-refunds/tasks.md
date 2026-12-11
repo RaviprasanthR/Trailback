@@ -54,8 +54,8 @@
 
 ## Phase 7: Polish
 
-- [ ] T027 Run the quickstart end to end (compose, seed, API, frontend) and check every validation scenario in the browser
-- [ ] T028 Update `README.md` (run steps) and `CLAUDE.md` (status, next); full test run green
+- [X] T027 Run the quickstart end to end (compose, seed, API, frontend) and check every validation scenario in the browser
+- [X] T028 Update `README.md` (run steps) and `CLAUDE.md` (status, next); full test run green
 
 ## Dependencies
 
