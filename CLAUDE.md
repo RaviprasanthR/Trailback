@@ -29,7 +29,7 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 |---|---|---|---|
 | 001 | Refund engine (pure Python) | `001-refund-engine` | merged (PR #1) |
 | 002 | Requests, refunds, credit notes (API, DB, seed, UI) | `002-requests-refunds` | merged (PR #2): 187 backend + 6 frontend tests |
-| 003 | Supplier and PYT policies (upload, LLM rows, review, approve) | `003-supplier-policies` (from main) | implemented (T001–T024): 221 backend + 9 frontend tests; PR next |
+| 003 | Supplier and PYT policies (upload, LLM rows, review, approve) | `003-supplier-policies` (from main) | PR #3 open: 221 backend + 9 frontend tests |
 
 ## Status (2026-12-11)
 
@@ -41,6 +41,6 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 
 ## Next
 
-1. Open the PR for 003 (`003-supplier-policies` → main). The eval (`python -m eval.run_eval`) has not been run: it needs `OPENAI_API_KEY`; run it once with a key to confirm the pinned model.
+1. Merge PR #3 (003). The eval (`python -m eval.run_eval`) has not been run: it needs `OPENAI_API_KEY`; run it once with a key to confirm the pinned model.
 2. Then the full README.
 - Local run: Postgres via `docker compose up -d db` (port **55432**); port 8000 is taken here, so `uvicorn app.main:app --port 8010` (no `--reload`: it misses changes on this drive) and `API_URL=http://localhost:8010 npx vite`.
