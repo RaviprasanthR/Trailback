@@ -108,7 +108,7 @@ export function Versions({ supplierId }: { supplierId: string }) {
 }
 
 /** Upload or paste a policy; the server reads it, drafts rows (when an LLM is set up) and checks them. */
-export function NewVersion({ supplierId, onCancel }: { supplierId: string; onCancel: () => void }) {
+function NewVersion({ supplierId, onCancel }: { supplierId: string; onCancel: () => void }) {
   const navigate = useNavigate()
   const [file, setFile] = useState<File | null>(null)
   const [text, setText] = useState('')

@@ -6,9 +6,9 @@
 2. **Schema in human units.** The model returns `cutoff_unit` in `hours | calendar_days | inr` and each row's `cutoff` in that unit; the service converts hours × 3600 to seconds. Every field is present (strict mode), nullable where unused: `cutoff, includes_cutoff, charge_type (percent|fixed|unknown), charge_percent, fee_amount, fee_currency, fee_unit (per_item|per_passenger), source_quote, flag`.
    Rationale: models read "48 hours" more reliably than they multiply; storage stays in seconds.
 
-3. **Retry and fallback (A8 #3, #10).** Parse failure or refusal → one retry with the error appended; API error or timeout → one retry; then an empty draft with `extraction_error` on the audit event and shown on the review screen. No key → empty draft at once ("LLM not configured").
+3. **Retry and fallback (A8 #3, #10).** Parse failure or refusal → one retry with the error appended; API error or timeout → one retry; then an empty draft with `extraction_error` on the audit event; the review screen shows only "Could not extract the rules from this policy. Please enter them manually." No key → empty draft at once, same warning.
 
-4. **Prompt injection (A8 #5).** System prompt from `prompts/<name>.v1.md`; the policy text goes in the user message inside `<policy_text>` delimiters, described as data; no tools. Invented rows fail the quote check anyway.
+4. **Prompt injection (A8 #5).** System prompt from `prompts/<name>.v<N>.md` (supplier v3, PYT v2); the policy text goes in the user message inside `<policy_text>` delimiters, described as data; no tools. Invented rows fail the quote check anyway.
 
 5. **Prompt versioning.** Version = the prompt file's stem (e.g. `extract_supplier_policy.v1`), recorded on every call; a change is a new file.
 

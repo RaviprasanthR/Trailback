@@ -62,8 +62,8 @@ specs/003-supplier-policies/
 
 ```text
 prompts/
-├── extract_supplier_policy.v1.md
-└── extract_pyt_policy.v1.md
+├── extract_supplier_policy.v3.md   # v1, v2 superseded
+└── extract_pyt_policy.v2.md
 backend/
 ├── app/
 │   ├── config.py        # + OPENAI_MODEL, price table, STORAGE_DIR

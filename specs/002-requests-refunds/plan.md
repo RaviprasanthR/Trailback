@@ -85,7 +85,7 @@ frontend/
 └── src/
     ├── main.tsx, api.ts, format.ts (+ format.test.ts)
     ├── RequestsList.tsx
-    ├── RequestScreen.tsx        # header, timeline, items, money, decision, audit
+    ├── RequestScreen.tsx        # header, timeline, items, calculation, decision, audit
     ├── Refunds.tsx
     └── styles.css
 ```

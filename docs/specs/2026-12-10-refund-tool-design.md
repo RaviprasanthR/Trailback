@@ -92,11 +92,12 @@ From the worked examples in `data/worked_examples.md` and PYT ops rulings.
    - Header: booking facts, payments, request and reason.
    - **Timeline**: one row per item, showing the request moment against each item's service start and the policy cutoffs. Free / partial / full charge, used / in-stay, kept and already cancelled are colour-coded.
    - Item table: status, service start (local and IST), lead time, the row applied with its source quote, FX rate and date, charge, plain-English line.
-   - Money panel: paid (payments, minus earlier decided refunds as a separate line), kept, supplier charges, PYT fee (slabs shown), refund, credit note, balance due.
-   - **Blocked item** (supplier's policy still in draft, or no FX rate for the fee currency): no charge, only the reason. The totals are marked **calculation incomplete**, and Decide requires a final amount and a reason.
-   - **Decide**: pick the settlement: `credit_note` (PYT fee waived), `bank_transfer`, `upi` or `card_reversal`. The final amount is prefilled with the calculated one; changing it needs a reason (e.g. "Patong waived the hotel charge, ref 4471"); otherwise the reason is optional. `credit_note` needs a final amount above zero. Saving, in one transaction: writes the `refunds` row with the breakdown, sets the request to `decided`, sets `is_active = false` on each item it cancelled, and writes an audit event. A credit note also creates its `credit_notes` row and is settled at once; a final amount of ₹0 is settled at once. While a refund is still pending, the settlement mode, final amount and reason can be changed (audited, on the stored calculation). Once settled, it is locked.
-   - **Duplicate**: shown as "duplicate of CR-xxxx" with no money panel and no Decide.
+   - **Calculation**: paid (payments, minus earlier decided refunds as a separate line), kept, supplier charges, PYT fee (slabs shown), refund, credit note, balance due.
+   - **Blocked item** (supplier's policy still in draft, or no FX rate for the fee currency): no charge, only the reason. The totals are marked **calculation incomplete**, and the Decision needs a reason.
+   - **Decision** (below the Calculation): pick the settlement: `credit_note` (PYT fee waived), `bank_transfer`, `upi` or `card_reversal`. The final amount is prefilled with the calculated one; changing it needs a reason (e.g. "Patong waived the hotel charge, ref 4471"); otherwise the reason is optional. `credit_note` needs a final amount above zero. Saving, in one transaction: writes the `refunds` row with the breakdown, sets the request to `decided`, sets `is_active = false` on each item it cancelled, and writes an audit event. A credit note also creates its `credit_notes` row and is settled at once; a final amount of ₹0 is settled at once. While a refund is still pending, the settlement mode, final amount and reason can be changed (audited, on the stored calculation). Once settled, it is locked.
+   - **Duplicate**: shown as "duplicate of CR-xxxx" with no Calculation and no Decision.
    - Audit trail: every event on the request, its refund and its credit note.
+   - Flags are shown on the requests list, not on this screen.
 3. **Refunds**: tabs over `refunds`.
    - **To pay**: not `credit_note`, final amount > 0, pending. Customer, mode, amount, days since decided.
    - **To collect**: final amount < 0, pending.

@@ -9,7 +9,7 @@
 
 ### User Story 1 - See every open request priced and explained (Priority: P1)
 
-The support agent opens the tool and sees all cancellation requests with their status, a live refund amount and flags. Opening one shows the booking, a timeline of the items against the request moment, each item's status, the policy row applied with its quote, the lead time, any FX rate, the charge, and a money panel with paid, kept, supplier charges, PYT fee, refund, credit note option and any balance due.
+The support agent opens the tool and sees all cancellation requests with their status, a live refund amount and flags. Opening one shows the booking, a timeline of the items against the request moment, each item's status, the policy row applied with its quote, the lead time, any FX rate, the charge, and a Calculation section with paid, kept, supplier charges, PYT fee, refund, credit note option and any balance due.
 
 **Why this priority**: This replaces the 30–40 minute manual calculation; it is useful even before decisions are recorded.
 
@@ -19,8 +19,8 @@ The support agent opens the tool and sees all cancellation requests with their s
 
 1. **Given** the sample data is loaded, **When** the agent opens the list, **Then** 21 requests appear: 20 `open` and CR-9005 `duplicate` (of CR-9004), each open one with its live refund amount and flags.
 2. **Given** CR-9002, **When** the agent opens it, **Then** the Emirates line shows "USD 150 × 4 passengers = USD 600 @ 91.4737 (2026-12-01)", the PYT fee shows its slabs, and the refund is ₹7,55,783.
-3. **Given** CR-9020 (everything cancelled is non-refundable), **When** opened, **Then** the money panel shows a balance due of ₹690, never ₹0.
-4. **Given** CR-9005, **When** opened, **Then** it shows "duplicate of CR-9004" with no money panel and no Decide.
+3. **Given** CR-9020 (everything cancelled is non-refundable), **When** opened, **Then** the Calculation shows a balance due of ₹690, never ₹0.
+4. **Given** CR-9005, **When** opened, **Then** it shows "duplicate of CR-9004" with no Calculation and no Decision.
 5. **Given** the list, **When** the agent exports it, **Then** a CSV with the list columns downloads.
 
 ---
@@ -63,7 +63,7 @@ The agent sees refunds in tabs: To pay, To collect, Credit notes, Settled, each 
 
 ### Edge Cases
 
-- A blocked item (supplier policy in draft, or no FX rate): no charge, the reason shown, totals marked "calculation incomplete", and Decide requires a final amount and a reason.
+- A blocked item (supplier policy in draft, or no FX rate): no charge, the reason shown, totals marked "calculation incomplete", and the Decision needs a reason.
 - A second request on a booking with an earlier decided refund: items already cancelled show "already cancelled in CR-xxxx", and paid is reduced by the earlier final amount.
 - A request covering the same items as an already decided request is a duplicate and cannot be decided.
 - Two saves of the same decision at once: only one refund row per request can exist; the second save fails cleanly.
@@ -87,11 +87,11 @@ Requests list
 Request screen
 - **FR-007**: An open request MUST be priced live by the engine each time it is opened; nothing is stored until a decision.
 - **FR-008**: A decided request MUST show its stored breakdown and never be recalculated.
-- **FR-009**: The screen MUST show booking facts, payments, request and reason; a timeline of items against the request moment; the item table (status, start in local time and IST, lead time, row and quote, FX rate and date, charge, plain-English line); the money panel (paid with earlier refunds as a separate line, kept, supplier charges, PYT fee with slabs, refund, credit note option, balance due); and the audit trail. Flags show on the list, not on the request screen.
-- **FR-010**: A duplicate MUST show "duplicate of CR-xxxx" with no money panel and no Decide.
+- **FR-009**: The screen MUST show booking facts, payments, request and reason; a timeline of items against the request moment; the item table (status, start in local time and IST, lead time, row and quote, FX rate and date, charge, plain-English line); the Calculation (paid with earlier refunds as a separate line, kept, supplier charges, PYT fee with slabs, refund, credit note option, balance due); and the audit trail. Flags show on the list, not on the request screen.
+- **FR-010**: A duplicate MUST show "duplicate of CR-xxxx" with no Calculation and no Decision.
 
 Deciding
-- **FR-013**: Decide MUST take a settlement mode (`credit_note`, `bank_transfer`, `upi`, `card_reversal`) and a final amount prefilled with the calculated refund (or the credit note option for `credit_note`); a final amount different from the calculated one MUST have a reason.
+- **FR-013**: The Decision (below the Calculation) MUST take a settlement mode (`credit_note`, `bank_transfer`, `upi`, `card_reversal`) and a final amount prefilled with the calculated refund (or the credit note option for `credit_note`); a final amount different from the calculated one MUST have a reason; otherwise the reason is optional.
 - **FR-014**: `credit_note` MUST need a final amount above zero. A calculation marked incomplete MUST need a reason whatever the amount.
 - **FR-015**: Saving MUST, in one transaction: write the refund row with the calculated figures, final amount, reason and full breakdown (lines, flags, policy versions); set the request to `decided`; set each item it cancelled inactive; write an audit event; for `credit_note`, create the credit note (number, customer, amount, expiry 12 months from the decision date) and mark the refund settled; for a final amount of ₹0, mark it settled.
 - **FR-016**: While pending, mode, final amount and reason MAY be changed on the stored calculation, audited with before and after; settled refunds MUST be locked.
