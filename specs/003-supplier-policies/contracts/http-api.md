@@ -5,7 +5,6 @@ Base path `/api`; errors `{"detail": "<plain message>"}` with 400 / 404 / 409 as
 | Method & path | Purpose | Body / result |
 |---|---|---|
 | `GET /suppliers?q=&type=&drafts=true` | List (FR-015); PYT excluded | `{drafts_waiting, rows:[{supplier_id, name, service_type, contract_currency, active:{id, version_no}\|null, draft:{id, version_no}\|null, updated_at}]}` |
-| `POST /suppliers` | Add (FR-016) | `{supplier_id, name, service_type, contract_currency}` → supplier; 409 duplicate id; 400 blank field |
 | `GET /suppliers/{id}/policies` | Versions, newest first (also `PYT`) | `[{id, version_no, status, source_filename, created_by, created_at, approved_by, approved_at, reviewer_note}]` |
 | `POST /suppliers/{id}/policies` | New version (FR-004–008) | multipart: `file` **or** `text`; → policy detail (draft). 400 no readable text / bad type / too big; 409 a draft exists |
 | `POST /policies/{id}/copy` | Edit an active/inactive version (FR-013) | → new draft detail; 409 a draft exists |

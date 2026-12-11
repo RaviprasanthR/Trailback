@@ -18,7 +18,7 @@ The reviewer opens a draft policy version: the policy text on one side, its rows
 **Acceptance Scenarios**:
 
 1. **Given** a draft whose row 2 has charge "unknown", **When** the reviewer opens it, **Then** the checks show "row 2: charge not set" and Approve is disabled.
-2. **Given** a row whose quote is not word for word in the policy text, **Then** the check fails on that row and the text shows no highlight for it.
+2. **Given** a row whose quote is not word for word in the policy text, **Then** the check fails on that row.
 3. **Given** a flagged row and an empty reviewer note, **Then** approval is blocked until a note is written.
 4. **Given** all checks pass, **When** the reviewer approves, **Then** the version is active with who and when, the previous active version is inactive, items of that supplier with no policy get this version, and an audit event is written.
 5. **Given** items already linked to v1, **When** v2 is approved, **Then** those items keep v1 (the version they were booked under) and decided refunds are unchanged.
@@ -49,7 +49,7 @@ The reviewer picks a supplier (or adds one), uploads a PDF, Word, text or Markdo
 
 ### User Story 3 - See suppliers and their versions (Priority: P2)
 
-The reviewer sees every supplier with its active version and any draft waiting, filters by service type, searches by name or id, sees a count of drafts waiting, expands a supplier to see all its versions (status, source file, created by, approved by and when, reviewer note), and adds a new supplier.
+The reviewer sees every supplier with its active version and any draft waiting, filters by service type, searches by name or id, sees a count of drafts waiting, expands a supplier to see all its versions (status, source file, created by, approved by and when, reviewer note).
 
 **Why this priority**: The entry point to the policy work; the review itself (US1/US2) carries the risk.
 
@@ -59,7 +59,7 @@ The reviewer sees every supplier with its active version and any draft waiting, 
 
 1. **Given** the seeded data, **Then** each supplier shows name, id, service type, contract currency and "v1 active" (SUP-299: "none").
 2. **Given** a draft waiting, **When** the reviewer clicks the drafts count, **Then** only suppliers with a draft are listed.
-3. **Given** a new supplier id, name, service type and contract currency, **When** added, **Then** it appears with no versions; a duplicate id is refused.
+3. Suppliers are not added here: they come from the booking system.
 4. **Given** a supplier with a draft, **When** the reviewer starts another new version, **Then** they are taken to the existing draft instead.
 
 ---
@@ -122,7 +122,7 @@ Drafting
 - **FR-008**: Each call MUST be recorded with model, prompt version and tokens.
 
 Review and approval
-- **FR-009**: The review screen MUST show the text beside editable rows (cutoff in hours or days, included-cutoff, charge type, percent or fee amount/currency/unit, quote, flag), highlight the selected row's quote in the text, read the rows back as sentences, and show the checks at the top and on each failing row.
+- **FR-009**: The review screen MUST show the text beside editable rows (cutoff in hours or days, included-cutoff, charge type, percent or fee amount/currency/unit, quote, flag), read each row back as a plain sentence with its full range, and show the checks at the top and on each failing row.
 - **FR-010**: Approval MUST be possible only when every check passes (design doc B5); a fee currency other than the contract currency MUST add a flag; any flag MUST require a reviewer note.
 - **FR-011**: Approve MUST, all together or not at all: set the version active with approver and time, set the previous active inactive, link the supplier's items that have no policy to it, and write an audit event.
 - **FR-012**: Reject MUST need a reason and set the version rejected.
@@ -131,7 +131,7 @@ Review and approval
 
 Suppliers and PYT
 - **FR-015**: The suppliers list MUST show each supplier's name, id, service type, contract currency, active version, draft waiting and last change, with a drafts-waiting count that filters, a service-type filter and a search; PYT is not listed there.
-- **FR-016**: The user MUST be able to add a supplier (unique id, name, service type, contract currency).
+- **FR-016**: Suppliers come from the booking system; this tool does not add them (removed).
 - **FR-017**: The PYT policy screen MUST show and edit PYT's fee rows the same way; PYT rows MUST be percentages with rupee cutoffs; a new active PYT version MUST apply to open requests only.
 
 Evaluation

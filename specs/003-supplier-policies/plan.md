@@ -62,8 +62,8 @@ specs/003-supplier-policies/
 
 ```text
 prompts/
-├── extract_supplier_policy.v1.md
-└── extract_pyt_policy.v1.md
+├── extract_supplier_policy.v3.md   # v1, v2 superseded
+└── extract_pyt_policy.v2.md
 backend/
 ├── app/
 │   ├── config.py        # + OPENAI_MODEL, price table, STORAGE_DIR
@@ -81,7 +81,7 @@ backend/
     ├── test_policy_review.py
     └── test_extraction.py
 frontend/src/
-├── Suppliers.tsx        # list, filters, drafts count, expand versions, add supplier, new version
+├── Suppliers.tsx        # list, filters, drafts count, expand versions, new version
 ├── PolicyReview.tsx     # text + rows + checks + read-back; approve / reject; used for PYT too
 ├── PytPolicy.tsx        # PYT active rows and versions
 └── cutoff.ts (+ test)   # seconds/days ↔ hours/days input

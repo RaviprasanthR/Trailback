@@ -103,7 +103,7 @@ class OpenAIExtractor:
         self.client, self.model = client, model
 
     def prompt_version(self, is_pyt: bool) -> str:
-        return "extract_pyt_policy.v2" if is_pyt else "extract_supplier_policy.v2"
+        return "extract_pyt_policy.v2" if is_pyt else "extract_supplier_policy.v3"
 
     def extract(self, text: str, service_type: str, contract_currency: str, is_pyt: bool):
         """→ (unit, rows, usage, attempts); two tries, the first error fed back; else ExtractionFailed."""

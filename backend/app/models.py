@@ -139,7 +139,6 @@ class CancellationRequest(Base):
     requested_at: Mapped[datetime] = mapped_column(TZ)
     scope: Mapped[str]  # "ALL" or comma-separated component ids
     reason: Mapped[str] = mapped_column(Text)
-    reason_category: Mapped[str | None]
     status: Mapped[str] = mapped_column(server_default="open")
     booking: Mapped[Booking] = relationship()
 

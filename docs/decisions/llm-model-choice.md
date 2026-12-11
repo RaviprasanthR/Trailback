@@ -125,3 +125,13 @@ All five always returned valid JSON (schema 100%), and none needed the retry.
   variable draft costs review time, not wrong refunds.
 - **Prices and model names change.** Re-run the eval on any prompt or model change (constitution) and when OpenAI
   changes prices.
+
+## Follow-up: supplier prompt v3 (2026-12-12)
+
+v2 flagged a policy that only says "non-refundable" ("cancellation window not stated"), so the reviewer had to
+write a note for nothing. v3 adds one line: such a policy is one row, cutoff 0, 100%, with no flag. A fourth trap
+(`eval/traps/non_refundable.md`) checks it; the flags mark now also fails a row listed as `unflagged` that has a flag.
+
+One run of gpt-6-luna on the 34 cases: schema 100%, rows 97%, flags 100%, injection 100%, $0.0073: pass. The
+non-refundable trap is right with no flag. The one miss is the injection trap's "more than 48 hours" boundary,
+the same one-off seen in v2's run 2.

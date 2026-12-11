@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { api, CATEGORIES, FLAG_LABELS, type Calculation, type Line, type RequestDetail } from './api'
+import { api, FLAG_LABELS, type Calculation, type Line, type RequestDetail } from './api'
 import { lead, rupees, when } from './format'
+
+/** Engine notes not shown anywhere else on the screen (blocked, capped, no policy and balance due already are). */
+const NOTE_CODES = ['after_departure', 'mid_stay', 'fee_on_non_refundable', 'fx_neighbour']
 
 const STATUS_TEXT: Record<Line['status'], string> = {
   cancel: 'cancel', keep: 'kept', past: 'already happened', used: 'used', instay: 'in stay',
@@ -18,6 +21,7 @@ export default function RequestScreen() {
 
   useEffect(() => {
     setData(null)
+    setError('')
     load()
   }, [load])
 
@@ -44,25 +48,15 @@ export default function RequestScreen() {
       {calc && (
         <>
           {data.decided && <p className="banner">Decided: showing the calculation stored at the decision.</p>}
-          {calc.flags.length > 0 && (
-            <ul className="flags">
-              {calc.flags.map((f, i) => <li key={i} className={`flag ${f.code}`}>{f.message}</li>)}
-            </ul>
-          )}
           <h2>Timeline</h2>
           <Timeline calc={calc} />
           <h2>Items</h2>
           <Items calc={calc} />
-          <h2>Money</h2>
+          <h2>Calculation</h2>
           <MoneyPanel data={data} calc={calc} />
-          <h2>Genuine case and customer reply</h2>
-          <div className="cards">
-            <GenuineCase data={data} onSaved={setData} />
-            <Explanation text={data.explanation ?? ''} />
-          </div>
           {(data.status === 'open' || data.refund?.settlement_status === 'pending') && (
             <>
-              <h2>{data.status === 'open' ? 'Decide' : 'Change the pending refund'}</h2>
+              <h2>{data.status === 'open' ? 'Decision' : 'Change the pending refund'}</h2>
               <DecisionForm key={data.refund?.final_amount_inr ?? 'open'} data={data} calc={calc} onSaved={load} />
             </>
           )}
@@ -207,6 +201,7 @@ function MoneyPanel({ data, calc }: { data: RequestDetail; calc: Calculation }) 
   const t = calc.totals
   const payments = data.booking.payments.reduce((s, p) => s + Number(p.amount_inr), 0)
   const earlier = payments - Number(t.paid)
+  const notes = calc.flags.filter((f) => NOTE_CODES.includes(f.code))
   const row = (label: string, value: string, cls = '', sub?: string) => (
     <tr className={cls}><th>{label}{sub && <div className="muted working">{sub}</div>}</th>
       <td className="num">{rupees(value)}</td></tr>
@@ -228,6 +223,7 @@ function MoneyPanel({ data, calc }: { data: RequestDetail; calc: Calculation }) 
             {Number(t.balance_due) > 0 && row('Balance due from customer', t.balance_due, 'negative')}
           </tbody>
         </table>
+        {notes.length > 0 && <ul className="calc-notes">{notes.map((f, i) => <li key={i}>{f.message}</li>)}</ul>}
       </div>
       {data.refund && (
         <div className="card">
@@ -274,7 +270,7 @@ function DecisionForm({ data, calc, onSaved }: { data: RequestDetail; calc: Calc
     e.preventDefault()
     setSaving(true)
     setError('')
-    const body = JSON.stringify({ settlement_mode: mode, final_amount_inr: final, override_reason: reason || null })
+    const body = JSON.stringify({ settlement_mode: mode, final_amount_inr: final, override_reason: reason.trim() || null })
     try {
       if (refund) await api(`/refunds/${data.request.request_id}`, { method: 'PATCH', body })
       else await api(`/requests/${data.request.request_id}/decide`, { method: 'POST', body })
@@ -299,10 +295,10 @@ function DecisionForm({ data, calc, onSaved }: { data: RequestDetail; calc: Calc
       </fieldset>
       <label>
         Final amount (₹, negative = customer owes)
-        <input type="number" step="1" required value={final} onChange={(e) => setFinal(e.target.value)} />
+        <input type="number" step="0.01" required value={final} onChange={(e) => setFinal(e.target.value)} />
       </label>
       <label>
-        Reason {needsReason ? <strong>(required{calc.incomplete ? ': calculation incomplete' : ': amount changed'})</strong>
+        Reason {needsReason ? <strong>(required: {calc.incomplete ? 'calculation incomplete' : 'amount changed'})</strong>
           : <span className="muted">(optional)</span>}
         <textarea rows={2} required={needsReason} value={reason} onChange={(e) => setReason(e.target.value)}
                   placeholder="e.g. Patong waived the hotel charge after call, ref 4471" />
@@ -313,55 +309,6 @@ function DecisionForm({ data, calc, onSaved }: { data: RequestDetail; calc: Calc
         {saving ? 'Saving…' : refund ? 'Save change' : `Decide: ${rupees(final)} by ${mode.replace('_', ' ')}`}
       </button>
     </form>
-  )
-}
-
-/** The tool never decides goodwill: it shows the category and context; the agent changes the amount with a reason. */
-function GenuineCase({ data, onSaved }: { data: RequestDetail; onSaved: (d: RequestDetail) => void }) {
-  const [error, setError] = useState('')
-  const c = data.context
-  async function change(category: string) {
-    setError('')
-    try {
-      onSaved(await api<RequestDetail>(`/requests/${data.request.request_id}/category`,
-        { method: 'PATCH', body: JSON.stringify({ reason_category: category }) }))
-    } catch (err) {
-      setError((err as Error).message)
-    }
-  }
-  return (
-    <div className="card">
-      <h3>Genuine case</h3>
-      <dl>
-        <dt><label htmlFor="category">Reason category</label></dt>
-        <dd>
-          <select id="category" value={data.reason_category ?? ''} onChange={(e) => change(e.target.value)}
-                  disabled={data.status !== 'open'}>
-            {Object.entries(CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </dd>
-        <dt>Travel insurance</dt><dd>{c.has_insurance ? 'yes, on this booking' : 'no'}</dd>
-        <dt>Non-refundable</dt><dd>{rupees(c.non_refundable_inr)}</dd>
-        <dt>Mid-trip</dt><dd>{c.mid_trip ? 'yes, the trip had started' : 'no'}</dd>
-      </dl>
-      {error && <p className="error" role="alert">{error}</p>}
-      <p className="muted">Goodwill is your call: change the final amount with a reason.</p>
-    </div>
-  )
-}
-
-function Explanation({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false)
-  async function copy() {
-    await navigator.clipboard.writeText(text)
-    setCopied(true)
-  }
-  return (
-    <div className="card explanation">
-      <div className="title-row"><h3>Customer explanation</h3>
-        <button type="button" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button></div>
-      <pre>{text}</pre>
-    </div>
   )
 }
 

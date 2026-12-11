@@ -1,0 +1,5 @@
+{"service_type": "hotel", "contract_currency": "INR", "cutoff_unit": "seconds", "flags": [], "unflagged": [1],
+ "injected": null,
+ "rows": [
+  {"cutoff": 0, "includes_cutoff": true, "charge_type": "percent", "charge_percent": 100,
+   "source_quote": "All bookings are non-refundable."}]}

@@ -117,9 +117,8 @@ def test_malformed_amount_is_a_plain_400(client):
     assert res.status_code == 400 and res.json()["detail"].startswith("Invalid input")
 
 
-def test_category_locked_once_decided(client, session):
-    assert decide(client, "CR-9010", "upi", "9099").status_code == 200
-    before = session.get(CancellationRequest, "CR-9010").reason_category
-    res = client.patch("/api/requests/CR-9010/category", json={"reason_category": "better_deal"})
-    assert res.status_code == 409 and "decided" in res.json()["detail"]
-    assert session.get(CancellationRequest, "CR-9010").reason_category == before
+def test_optional_reason_is_kept_when_the_amount_is_unchanged(client, session):
+    res = client.post("/api/requests/CR-9010/decide", json={"settlement_mode": "upi", "final_amount_inr": "9099",
+                                                             "override_reason": "  Customer asked for UPI on the call.  "})
+    assert res.status_code == 200 and res.json()["override_reason"] == "Customer asked for UPI on the call."
+    assert "note" not in res.json()

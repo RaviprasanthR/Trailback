@@ -1,6 +1,5 @@
 """Supplier and PYT policy versions: draft, review, approve, reject (design doc Part B, Part C)."""
 import re
-from dataclasses import replace
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
@@ -10,7 +9,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from engine import check_policy
-from engine.pricing import describe_rule, inr, num
+from engine.pricing import inr, num
 
 from . import config
 from .models import AuditEvent, Component, FxRate, PolicyRule, Supplier, SupplierPolicy
@@ -67,17 +66,42 @@ def run_checks(session: Session, p: SupplierPolicy):
     return check_policy(to_policy(p), p.source_text, currency, fx)
 
 
-def label(rule, unit: str) -> str:
+START = {"hotel": "check-in", "flight": "departure"}
+
+
+def span(cutoff: int, unit: str) -> str:
+    if unit == "calendar_days":
+        return f"{cutoff} calendar day{'s' if cutoff != 1 else ''}"
+    h = Decimal(cutoff) / 3600
+    return f"{num(h)} hour{'s' if h != 1 else ''}"
+
+
+def label(rule, unit: str, prev=None, service_type: str = "") -> str:
+    """The row as a plain sentence; supplier rows give the full range, the upper end taken from the row above."""
+    if rule.charge_type == "unknown":
+        charge = "charge not set"
+    elif rule.charge_type == "percent" and rule.charge_percent is not None:
+        charge = f"{num(rule.charge_percent)}% charge"
+    elif rule.fee_amount and rule.fee_currency and rule.fee_unit:
+        charge = f"{rule.fee_currency} {num(rule.fee_amount)} {rule.fee_unit.replace('_', ' ')}"
+    else:  # the checks say what is missing
+        charge = "charge incomplete"
     if unit == "inr":
-        charge = f"{num(rule.charge_percent)}%" if rule.charge_type == "percent" else "charge not set"
-        return f"row {rule.seq}: on the part above {inr(Decimal(rule.cutoff))} → {charge}"
-    if rule.charge_type == "unknown":  # describe the timing, say the charge is missing
-        when = describe_rule(replace(rule, charge_type="percent", charge_percent=Decimal(0)), unit)
-        return when.rsplit(" → ", 1)[0] + " → charge not set"
-    try:
-        return describe_rule(rule, unit)
-    except (AttributeError, TypeError):  # fixed fee missing amount, currency or unit: the checks say which
-        return f"row {rule.seq}: charge incomplete"
+        fee = f"{num(rule.charge_percent)}% fee" if rule.charge_type == "percent" and rule.charge_percent is not None else charge
+        return f"{fee} on the part of the value above {inr(Decimal(rule.cutoff))}"
+    start = START.get(service_type, "the start")
+    lo = None if rule.cutoff == 0 else span(rule.cutoff, unit)
+    hi = None if prev is None else span(prev.cutoff, unit)
+    if lo and hi:
+        when = (f"between {lo} ({'included' if rule.includes_cutoff else 'not included'}) and "
+                f"{hi} ({'not included' if prev.includes_cutoff else 'included'}) before {start}")
+    elif lo:
+        when = f"{lo} or more before {start}" if rule.includes_cutoff else f"more than {lo} before {start}"
+    elif hi:
+        when = f"less than {hi} before {start}" if prev.includes_cutoff else f"{hi} or less before {start}"
+    else:
+        when = f"any time before {start}"
+    return f"Cancelled {when}: {charge}"
 
 
 def detail(session: Session, p: SupplierPolicy) -> dict:
@@ -90,7 +114,8 @@ def detail(session: Session, p: SupplierPolicy) -> dict:
     extraction = next((e.after for e in reversed(events) if e.action == "extracted"), None)
     rows = rows_json(p)
     for row in rows:
-        row["label"] = label(engine_rules[row["seq"]], p.cutoff_unit)
+        row["label"] = label(engine_rules[row["seq"]], p.cutoff_unit, engine_rules.get(row["seq"] - 1),
+                             supplier.service_type)
         row["quote_found"] = bool(norm(row["source_quote"])) and norm(row["source_quote"]) in text
     return to_json({
         "id": p.id, "supplier": {"supplier_id": supplier.supplier_id, "name": supplier.name,
@@ -116,6 +141,12 @@ def file_path(p: SupplierPolicy) -> Path:
     return Path(config.STORAGE_DIR) / "policies" / str(p.id) / (p.source_filename or "-")
 
 
+def save_file(p: SupplierPolicy, data: bytes) -> None:
+    path = file_path(p)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+
+
 def new_version(session: Session, supplier_id: str, text: str, filename: str, rules=(), unit=None,
                 copied_from=None, note=None) -> SupplierPolicy:
     get_supplier(session, supplier_id)
@@ -138,12 +169,15 @@ def create_version(session: Session, supplier_id: str, text: str, filename: str,
     if not norm(text):
         raise Refused(400, "The policy text is empty; paste the text or upload a file with readable text.")
     p = new_version(session, supplier_id, text, filename)
-    if file_bytes is not None:
-        path = file_path(p)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(file_bytes)
     draft_rows(session, p, extractor)
-    commit(session)
+    if file_bytes is not None:  # after the draft, so a failed draft leaves no file behind
+        save_file(p, file_bytes)
+    try:
+        commit(session)
+    except Exception:
+        if file_bytes is not None:  # the version was not saved, so neither is its file
+            file_path(p).unlink(missing_ok=True)
+        raise
     return detail(session, p)
 
 
@@ -175,6 +209,8 @@ def copy_version(session: Session, policy_id: int) -> dict:
         raise Refused(409, f"Only an approved version can be edited as a new version (this one is {src.status}).")
     p = new_version(session, src.supplier_id, src.source_text, src.source_filename, src.rules, src.cutoff_unit,
                     copied_from=src.id, note=src.reviewer_note)  # the note carries the rulings behind its flags
+    if file_path(src).is_file():
+        save_file(p, file_path(src).read_bytes())
     commit(session)
     return detail(session, p)
 
@@ -299,17 +335,3 @@ def list_suppliers(session: Session, q: str = "", service_type: str = "", drafts
         rows.append(row)
     waiting = sum(1 for sid, status in by if status == "draft" and sid != PYT)
     return {"drafts_waiting": waiting, "rows": rows}
-
-
-def add_supplier(session: Session, supplier_id: str, name: str, service_type: str, contract_currency: str) -> dict:
-    fields = {"supplier_id": supplier_id.strip(), "name": name.strip(), "service_type": service_type.strip(),
-              "contract_currency": contract_currency.strip().upper()}
-    blank = [k for k, v in fields.items() if not v]
-    if blank:
-        raise Refused(400, f"Fill in {', '.join(blank)}.")
-    if session.get(Supplier, fields["supplier_id"]) is not None:
-        raise Refused(409, f"Supplier {fields['supplier_id']} already exists.")
-    session.add(Supplier(**fields))
-    audit(session, "supplier", fields["supplier_id"], "added", None, fields)
-    commit(session)
-    return fields

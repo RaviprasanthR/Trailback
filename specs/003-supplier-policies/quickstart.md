@@ -19,7 +19,7 @@ Environment: `OPENAI_API_KEY` (optional), `OPENAI_MODEL` (default `gpt-4.1-mini`
 | Scenario | Expected |
 |---|---|
 | Open Suppliers | 31 suppliers; SUP-299 "none"; drafts waiting 0 |
-| New version for SUP-299, paste a two-line policy, no key | Empty draft with the text and "LLM not configured"; add rows by hand; checks pass; approve; CR-9014's kayak line is priced by the rows |
+| New version for SUP-299, paste a two-line policy, no key | Empty draft with the text and the "Could not extract the rules" warning; add rows by hand; checks pass; approve; CR-9014's kayak line is priced by the rows |
 | Same with a key | Rows drafted with quotes; extraction cost shown on the version |
 | Edit SUP-109 v1 | Draft v2 with the seeded rows; drafts waiting 1; SUP-109 items still priced by v1 |
 | Set a row's charge to unknown | "row n: charge not set"; Approve disabled |

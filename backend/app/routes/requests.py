@@ -27,6 +27,9 @@ def list_requests(session: Session = Depends(get_session)):
 @router.get("/requests.csv")
 def export_requests(session: Session = Depends(get_session)):
     rows = service.list_requests(session)
+    if not rows:
+        return Response("", media_type="text/csv",
+                        headers={"Content-Disposition": "attachment; filename=requests.csv"})
     out = io.StringIO()
     writer = csv.DictWriter(out, fieldnames=list(rows[0]))
     writer.writeheader()
@@ -74,12 +77,3 @@ def refunds(tab: str = "to_pay", session: Session = Depends(get_session)):
 @router.post("/refunds/{request_id}/settle")
 def settle(request_id: str, body: Settlement, session: Session = Depends(get_session)):
     return service.settle(session, request_id, body.settlement_ref)
-
-
-class Category(BaseModel):
-    reason_category: str
-
-
-@router.patch("/requests/{request_id}/category")
-def change_category(request_id: str, body: Category, session: Session = Depends(get_session)):
-    return service.set_category(session, request_id, body.reason_category)

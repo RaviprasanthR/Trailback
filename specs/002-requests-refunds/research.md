@@ -19,11 +19,7 @@
 
 8. **Duplicates.** After seeding (and whenever requests are loaded), requests are scanned in `requested_at` order; a request whose booking and resolved item set (ALL = the booking's items) equals an earlier open or decided request's becomes `duplicate`, with an audit event naming the original.
 
-9. **Flags computed in the service** from the engine result: duplicate, balance due (refund < 0), close to a deadline (a cancelled item's lead time is less than 24 h above its row's cutoff and the next row charges more), possible genuine case (category medical, bereavement or family event), no policy on file, calculation incomplete.
-
-10. **Reason category: keyword rules** — a small ordered dict in `service.py` (e.g. medical: hospital, surgery, doctor, illness, injury; bereavement: passed away, death, funeral; work: work, office, project, client; family event: wedding, family, mother, father; better deal: cheaper, better price, another agency; otherwise change of plans). Saved on first view; edits audited.
-
-11. **Customer explanation: string templates** over the result: one sentence per cancelled item (row quote, charge), then the fee, then the refund, credit note option or balance due.
+9. **Flags computed in the service** from the engine result: duplicate, balance due (refund < 0), close to a deadline (a cancelled item's lead time is less than 24 h above its row's cutoff and the next row charges more), no policy on file, calculation incomplete.
 
 12. **Credit note number: `CN-<request_id>`** (e.g. `CN-CR-9004`). Rationale: one credit note per request, so it is unique and readable without a sequence. Expiry = decision date + 12 months (same day; 29 Feb → 28 Feb).
 

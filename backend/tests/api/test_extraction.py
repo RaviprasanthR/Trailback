@@ -77,7 +77,7 @@ def test_rows_drafted_and_call_recorded(client, session, use):
     assert d["checks"]["ok"], d["checks"]
     event = extracted(session, d["id"])
     assert (event["outcome"], event["model"], event["attempts"]) == ("ok", "gpt-4.1-mini", 1)
-    assert event["prompt_version"] == "extract_supplier_policy.v2"
+    assert event["prompt_version"] == "extract_supplier_policy.v3"
     assert (event["input_tokens"], event["output_tokens"]) == (1000, 200)
     call = fake.calls[0]
     assert call["temperature"] == 0 and call["response_format"] is Extraction
@@ -213,3 +213,50 @@ def test_cutoff_units_by_policy_kind():
     assert to_rows(only_zero)[0] == "seconds" and to_rows(only_zero, is_pyt=True)[0] == "inr"
     with pytest.raises(ValueError, match="rupee"):
         to_rows(Extraction.model_validate({"rows": [row(50000, "inr", 1), row(0, "inr", 2)]}))
+
+
+def test_upload_name_cannot_leave_the_storage_folder(client, tmp_path):
+    res = new_version(client, "SUP-299", file=("../../escape.txt", b"Free cancellation up to 24 hours before."))
+    assert res.status_code == 200, res.text
+    d = res.json()
+    assert d["source_filename"] == "escape.txt" and d["has_file"]
+    assert not (tmp_path.parent / "escape.txt").exists() and not (tmp_path / "escape.txt").exists()
+
+
+def test_extraction_does_not_block_other_requests():
+    import inspect
+    from app.routes.policies import new_policy_version
+    assert not inspect.iscoroutinefunction(new_policy_version)  # a plain def runs in FastAPI's thread pool
+
+
+def test_failed_draft_leaves_no_file(client, tmp_path, use):
+    use(FakeClient(RuntimeError("unexpected")))
+    with pytest.raises(RuntimeError):
+        new_version(client, "SUP-299", file=("policy.txt", b"Free cancellation up to 24 hours before."))
+    assert not any(p.is_file() for p in tmp_path.rglob("*"))
+
+
+def test_copied_version_keeps_the_file(client, session):
+    from app.models import SupplierPolicy
+    d = new_version(client, "SUP-299", file=("policy.txt", b"Free cancellation up to 24 hours before.")).json()
+    session.get(SupplierPolicy, d["id"]).status = "inactive"
+    session.flush()
+    copy = client.post(f"/api/policies/{d['id']}/copy").json()
+    assert copy["has_file"] and client.get(f"/api/policies/{copy['id']}/file").content.startswith(b"Free")
+
+
+@pytest.mark.parametrize("name", ["..", "."])
+def test_dot_file_names_are_refused(client, name):
+    res = new_version(client, "SUP-299", file=(name, b"Free cancellation up to 24 hours before."))
+    assert res.status_code == 400  # refused by the file type check, before anything is saved
+
+
+def test_failed_commit_removes_the_saved_file(client, tmp_path, monkeypatch):
+    from app import policies
+
+    def fail(session):
+        raise RuntimeError("commit failed")
+    monkeypatch.setattr(policies, "commit", fail)
+    with pytest.raises(RuntimeError):
+        new_version(client, "SUP-299", file=("policy.txt", b"Free cancellation up to 24 hours before."))
+    assert not any(p.is_file() for p in tmp_path.rglob("*"))

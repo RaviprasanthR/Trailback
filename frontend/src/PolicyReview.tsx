@@ -16,14 +16,6 @@ function toEdit(p: PolicyDetail): EditRow[] {
   return p.rows.map(({ cutoff, label: _l, quote_found: _q, ...r }) => ({ ...r, cutoffInput: toInput(cutoff, p.cutoff_unit).value }))
 }
 
-/** The selected quote found in the text, whitespace-insensitive (as the server's check). */
-function findQuote(text: string, quote: string): [number, number] | null {
-  const words = quote.trim().split(/\s+/).filter(Boolean)
-  if (!words.length) return null
-  const m = new RegExp(words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+')).exec(text)
-  return m ? [m.index, m.index + m[0].length] : null
-}
-
 export default function PolicyReview() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -31,7 +23,6 @@ export default function PolicyReview() {
   const [rows, setRows] = useState<EditRow[]>([])
   const [unit, setUnit] = useState<PolicyDetail['cutoff_unit']>('seconds')
   const [note, setNote] = useState('')
-  const [selected, setSelected] = useState(0)
   const [dirty, setDirty] = useState(false)
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
@@ -91,12 +82,9 @@ export default function PolicyReview() {
     }),
   })
 
-  const quote = rows[selected]?.source_quote ?? ''
-  const hit = findQuote(p.source_text, quote)
-
   return (
     <section>
-      <p><Link to={isPyt ? '/pyt' : '/suppliers'}>← {isPyt ? 'PYT policy' : 'Suppliers'}</Link></p>
+      <p><Link to={isPyt ? '/policies/pyt' : '/policies/suppliers'}>← {isPyt ? 'PYT policy' : 'Supplier policies'}</Link></p>
       <div className="title-row">
         <h1>{p.supplier.name} <span className="muted">{p.supplier.supplier_id} · {p.supplier.service_type} · {p.supplier.contract_currency}</span>
           {' '}v{p.version_no} <span className={`status ${p.status}`}>{p.status}</span></h1>
@@ -112,12 +100,8 @@ export default function PolicyReview() {
         {p.approved_by && <> · approved by {p.approved_by} {p.approved_at && when(p.approved_at)}</>}
       </p>
 
-      {p.extraction && (
-        <p className={p.extraction.outcome === 'ok' ? 'banner' : 'flag'}>
-          {p.extraction.outcome === 'ok'
-            ? `Rows drafted by ${p.extraction.model} (${p.extraction.prompt_version}). Check every row against the text.`
-            : `No rows drafted. ${p.extraction.error}`}
-        </p>
+      {p.extraction && p.extraction.outcome !== 'ok' && (
+        <p className="flag">Could not extract the rules from this policy. Please enter them manually.</p>
       )}
 
       <div className={`checks ${p.checks.ok ? 'ok' : 'failing'}`} role="status">
@@ -129,10 +113,7 @@ export default function PolicyReview() {
       <div className="review">
         <div className="card source">
           <h3>Policy text</h3>
-          <pre>
-            {hit ? <>{p.source_text.slice(0, hit[0])}<mark>{p.source_text.slice(hit[0], hit[1])}</mark>{p.source_text.slice(hit[1])}</>
-              : p.source_text}
-          </pre>
+          <pre>{p.source_text}</pre>
         </div>
 
         <div className="card rows">
@@ -151,16 +132,15 @@ export default function PolicyReview() {
             {rows.map((r, i) => {
               const fails = failuresFor(r.seq)
               return (
-                <div key={i} className={`row-edit ${selected === i ? 'selected' : ''} ${fails.length ? 'failing' : ''}`}
-                     onFocus={() => setSelected(i)} onClick={() => setSelected(i)}>
+                <div key={i} className={`row-edit ${fails.length ? 'failing' : ''}`}>
                   <div className="row-line">
                     <strong>#{i + 1}</strong>
-                    <label>{isPyt ? 'above' : 'more than'}
+                    <label>{isPyt ? 'above' : r.includes_cutoff ? 'from' : 'more than'}
                       <input type="number" min="0" step="any" value={r.cutoffInput}
-                             onChange={(e) => edit(i, { cutoffInput: Number(e.target.value) })} /> {suffix}
+                             onChange={(e) => edit(i, { cutoffInput: Number(e.target.value) })} /> {suffix}{!isPyt && r.cutoffInput === 0 && ' (the start)'}
                     </label>
                     {!isPyt && <label><input type="checkbox" checked={r.includes_cutoff}
-                                             onChange={(e) => edit(i, { includes_cutoff: e.target.checked })} /> or exactly</label>}
+                                             onChange={(e) => edit(i, { includes_cutoff: e.target.checked })} /> including exactly this time</label>}
                     <select aria-label="Charge type" value={r.charge_type}
                             onChange={(e) => edit(i, { charge_type: e.target.value as EditRow['charge_type'] })}>
                       <option value="percent">percent</option>

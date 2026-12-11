@@ -176,3 +176,25 @@ def test_pyt_bands_are_edited_and_approved_like_a_supplier_policy(client, sessio
     assert pyt_fee(client, "CR-9004") != "8346"
     assert session.get(Refund, "CR-9010").breakdown["totals"]["pyt_fee"] == decided_fee  # stored at decision
     assert "PYT" not in [r["supplier_id"] for r in client.get("/api/suppliers").json()["rows"]]
+
+
+def test_labels_read_each_row_as_a_range(client):
+    draft = new_draft(client, text=KAYAK_TEXT + "\nWithin 2 hours: 100% charge.")
+    middle = {**KAYAK_ROWS[1], "cutoff": 7200, "charge_percent": 50}
+    labels = [r["label"] for r in save(client, draft["id"], [KAYAK_ROWS[0], middle, KAYAK_ROWS[1]]).json()["rows"]]
+    assert labels == ["Cancelled more than 24 hours before the start: 0% charge",
+                      "Cancelled between 2 hours (included) and 24 hours (included) before the start: 50% charge",
+                      "Cancelled less than 2 hours before the start: 100% charge"]
+
+
+def test_label_wording():
+    from decimal import Decimal
+    from app.policies import label
+    from engine.types import Rule
+    first = Rule(1, 3, True, "percent", Decimal(0))
+    assert label(first, "calendar_days", None, "hotel") == "Cancelled 3 calendar days or more before check-in: 0% charge"
+    last = Rule(2, 0, True, "fixed", fee_amount=Decimal(50), fee_currency="EUR", fee_unit="per_passenger")
+    assert label(last, "calendar_days", first, "hotel") == "Cancelled less than 3 calendar days before check-in: EUR 50 per passenger"
+    only = Rule(1, 0, True, "unknown")
+    assert label(only, "seconds", None, "flight") == "Cancelled any time before departure: charge not set"
+    assert label(Rule(2, 50000, False, "percent", Decimal(5)), "inr") == "5% fee on the part of the value above ₹50,000"

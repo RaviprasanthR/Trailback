@@ -44,7 +44,7 @@ Python + FastAPI, Postgres, React. LLM: OpenAI API, key from `OPENAI_API_KEY`, n
 - **At upload, the LLM reads the policy and returns the rows.** A person checks them against the text, edits any field, and approves. Approval freezes that version.
 - **At booking, each item records the policy version it was booked under** (`components.policy_id`), so a later policy change never alters an old booking's refund.
 - **At cancellation, the engine works out the lead time** (service start − request time) and takes the first row the lead time passes. Same inputs, same answer, every time.
-- The engine is a plain Python package with no FastAPI, database or network code. Inputs: request, booking + items + payments, the policy rows for each item, PYT's fee rows, FX rates. Output: a calculation (item lines, flags, totals, explanation). The API runs it whenever an open request is opened; it is stored only when the user decides (`refunds.breakdown`).
+- The engine is a plain Python package with no FastAPI, database or network code. Inputs: request, booking + items + payments, the policy rows for each item, PYT's fee rows, FX rates. Output: a calculation (item lines with their working, flags, totals). The API runs it whenever an open request is opened; it is stored only when the user decides (`refunds.breakdown`).
 - The logic of `analysis/build_cases.py` ports into the engine. Its results are the expected values the engine is tested against.
 
 ### A5. Calculation conventions
@@ -86,27 +86,27 @@ From the worked examples in `data/worked_examples.md` and PYT ops rulings.
 
 1. **Requests list**
    - Columns: request, booking, customer, destination, requested at, scope, status (`open` / `decided` / `duplicate`), amount (live calculated refund while open; `final_amount_inr` once decided), settlement status, flags.
-   - Flags: duplicate, balance due, close to a deadline, possible genuine case, no policy on file, calculation incomplete.
+   - Flags: duplicate, balance due, close to a deadline, no policy on file, calculation incomplete.
 2. **Request screen**
    - **Open request:** the calculation is live; nothing is stored until the user decides. **Decided request:** shows the stored `refunds.breakdown` and is never recalculated (its own items are inactive by then).
    - Header: booking facts, payments, request and reason.
    - **Timeline**: one row per item, showing the request moment against each item's service start and the policy cutoffs. Free / partial / full charge, used / in-stay, kept and already cancelled are colour-coded.
    - Item table: status, service start (local and IST), lead time, the row applied with its source quote, FX rate and date, charge, plain-English line.
-   - Money panel: paid (payments, minus earlier decided refunds as a separate line), kept, supplier charges, PYT fee (slabs shown), refund, credit note, balance due.
-   - **Blocked item** (supplier's policy still in draft, or no FX rate for the fee currency): no charge, only the reason. The totals are marked **calculation incomplete**, and Decide requires a final amount and a reason.
-   - **Genuine-case panel**: reason category (medical, bereavement, work, family event, change of plans, better deal), set by keyword rules on the reason text and editable (saved on `cancellation_requests.reason_category`, audited). Context: travel insurance on the booking, the non-refundable amount, whether the customer is mid-trip. The tool never decides goodwill; the user does, by changing the final amount with a reason.
-   - **Customer explanation**: generated from templates out of the calculation (no LLM), so its numbers always match.
-   - **Decide**: pick the settlement: `credit_note` (PYT fee waived), `bank_transfer`, `upi` or `card_reversal`. The final amount is prefilled with the calculated one; changing it needs a reason (e.g. "Patong waived the hotel charge, ref 4471"). `credit_note` needs a final amount above zero. Saving, in one transaction: writes the `refunds` row with the breakdown, sets the request to `decided`, sets `is_active = false` on each item it cancelled, and writes an audit event. A credit note also creates its `credit_notes` row and is settled at once; a final amount of ₹0 is settled at once. While a refund is still pending, the settlement mode, final amount and reason can be changed (audited, on the stored calculation). Once settled, it is locked.
-   - **Duplicate**: shown as "duplicate of CR-xxxx" with no money panel and no Decide.
+   - **Calculation**: paid (payments, minus earlier decided refunds as a separate line), kept, supplier charges, PYT fee (slabs shown), refund, credit note, balance due.
+   - **Blocked item** (supplier's policy still in draft, or no FX rate for the fee currency): no charge, only the reason. The totals are marked **calculation incomplete**, and the Decision needs a reason.
+   - **Decision** (below the Calculation): pick the settlement: `credit_note` (PYT fee waived), `bank_transfer`, `upi` or `card_reversal`. The final amount is prefilled with the calculated one; changing it needs a reason (e.g. "Patong waived the hotel charge, ref 4471"); otherwise the reason is optional. `credit_note` needs a final amount above zero. Saving, in one transaction: writes the `refunds` row with the breakdown, sets the request to `decided`, sets `is_active = false` on each item it cancelled, and writes an audit event. A credit note also creates its `credit_notes` row and is settled at once; a final amount of ₹0 is settled at once. While a refund is still pending, the settlement mode, final amount and reason can be changed (audited, on the stored calculation). Once settled, it is locked.
+   - **Duplicate**: shown as "duplicate of CR-xxxx" with no Calculation and no Decision.
    - Audit trail: every event on the request, its refund and its credit note.
+   - Flags are shown on the requests list, not on this screen. Engine notes not shown elsewhere (after departure, mid-stay, PYT fee on a non-refundable cancellation, neighbouring FX rate) are listed under the Calculation.
 3. **Refunds**: tabs over `refunds`.
    - **To pay**: not `credit_note`, final amount > 0, pending. Customer, mode, amount, days since decided.
    - **To collect**: final amount < 0, pending.
    - **Credit notes**: rows of `credit_notes`, with amount and expiry.
    - **Settled**: anything marked done.
    - Each tab shows count and total. "Mark settled" (cash modes only) requires a reference and writes an audit event.
-4. **Suppliers**: list of suppliers; expanding one shows its policy versions (B2). The `PYT` row is not listed here.
-5. **PYT policy**: its fee rows, edited the same way (Part C).
+4. **Policies**: one menu with two tabs.
+   - **Suppliers**: list of suppliers; expanding one shows its policy versions (B2). The `PYT` row is not listed here.
+   - **PYT**: its fee rows, edited the same way (Part C).
 
 ### A7. Data model
 
@@ -139,7 +139,7 @@ storage/policies/PYT/v1/pyt-cancellation-policy.txt   ← pasted text is saved a
 Requests, refunds, audit
 | Table | Columns |
 |---|---|
-| `cancellation_requests` | request_id, booking_id, requested_at (timestamptz), scope (ALL or component ids), reason, reason_category, status (`open` / `decided` / `duplicate`) |
+| `cancellation_requests` | request_id, booking_id, requested_at (timestamptz), scope (ALL or component ids), reason, status (`open` / `decided` / `duplicate`) |
 | `refunds` | **one row per decided request.** request_id (PK, FK), booking_id, paid_inr, supplier_charges_inr, pyt_fee_inr, calculated_refund_inr, calculated_credit_note_inr, settlement_mode (`credit_note` / `bank_transfer` / `upi` / `card_reversal`), final_amount_inr (negative = customer owes), override_reason, breakdown (JSONB: item lines, flags, policy versions used), settlement_status (`pending` / `settled`), settlement_ref, settled_by, settled_at, created_at |
 | `credit_notes` | **one row per credit note.** id (the credit note number), request_id (unique), booking_id, customer (name; the data has no customer id), amount_inr, expires_on (issue + 12 months), created_at. Separate so a future checkout service can read a customer's credit without knowing about refunds. |
 | `audit_events` | id, entity, entity_id, action, before (JSONB), after (JSONB), reason, actor, at. Also holds each LLM call: model, prompt version, tokens and the raw reply. |
@@ -244,7 +244,6 @@ erDiagram
         timestamptz requested_at
         text scope "ALL or component ids"
         text reason
-        text reason_category
         text status "open decided duplicate"
     }
     REFUND {
@@ -304,7 +303,7 @@ Integrity rules the diagram can't show:
 ### A8. LLM use (only here)
 
 - Turning a policy document (supplier or PYT) into rows. The LLM never sees booking amounts, customers or reasons, and never computes money.
-- Not used for refund maths, customer explanations or goodwill.
+- Not used for refund maths or goodwill.
 
 | # | Concern | Decision |
 |---|---|---|
@@ -313,7 +312,7 @@ Integrity rules the diagram can't show:
 | 3 | Response validation | Pydantic parse, then the approval checks (B5) run and are shown on the review screen. A parse failure gets **one** retry with the error fed back; a second failure saves an empty draft and shows the error, and the user enters rows by hand. |
 | 4 | Determinism | Pinned model id and prompt version, recorded on the call's audit event; temperature 0 where the model accepts it (reasoning models take only the default). Output can vary a little, which is why it is a draft a person approves. Model choice: `docs/decisions/llm-model-choice.md`. |
 | 5 | Prompt injection | The policy text goes in a delimited block marked as data; the system prompt says instructions inside it are content. No tools, no DB access. Every row must quote text that exists in the file, so invented rows fail the checks. |
-| 6 | Prompt versioning | Prompts live in the repo (`prompts/extract_supplier_policy.v2.md`, `prompts/extract_pyt_policy.v2.md`); a change is a new file. |
+| 6 | Prompt versioning | Prompts live in the repo (`prompts/extract_supplier_policy.v3.md`, `prompts/extract_pyt_policy.v2.md`); a change is a new file. |
 | 7 | Usage | Tokens from the API response are written to the call's audit event. |
 | 8 | Evaluation | Eval set: the 30 data-pack policies with hand-written expected rows, plus a few traps (an injection line, a missing charge, a USD fee on an INR contract). A script scores schema pass, rows matching expected, flags raised where expected, injection ignored. Run on every prompt or model change; the model is the cheapest one that passes, pinned in config. |
 | 9 | PII | Policies are commercial terms; no PII detection is built. *Shortcut: add redaction before the call if uploads could contain personal data.* |
@@ -331,7 +330,7 @@ flowchart LR
         XS["Extraction service<br/>LLM → rows saved as draft"]
         VS["Approval checks<br/>row order · quotes · FX exists · flags answered"]
     end
-    ENG["engine (plain Python)<br/>status · lead time · row · FX · fee · totals · explanation"]
+    ENG["engine (plain Python)<br/>status · lead time · row · FX · fee · totals · working"]
     DB[("Postgres")]
     LLM["OpenAI API<br/>(rows from policy text only)"]
     SEED["Seed loader<br/>sample data CSVs + active policy fixtures"]
@@ -367,10 +366,10 @@ Principle: **the AI drafts the rows, a person checks and approves them, the engi
 - **Suppliers list** (the only list)
   - One row per supplier: name, id, service type, contract currency, active version (or "none"), draft waiting (if any), updated.
   - A count of drafts waiting for review sits at the top and works as a filter. Other filters: service type, search.
-  - Actions: "Add supplier", and per row "New policy version".
+  - Actions: per row "New policy version". Suppliers come from the booking system; they are not added here.
   - Expanding a row shows its versions, newest first: version, status, source file, created by, approved by and when, reviewer note. A draft opens the review screen editable; other versions open read-only.
 ```
-┌ Suppliers                          [1 draft waiting]    [+ Add supplier] ┐
+┌ Suppliers                          [1 draft waiting]                     ┐
 │ Search… · Service type ▾                                                 │
 ├──────────────────────────────────────────────────────────────────────────┤
 │ ▸ Siam Transfers  SUP-301  transfer  THB   v1 active     —               │
@@ -380,7 +379,7 @@ Principle: **the AI drafts the rows, a person checks and approves them, the engi
 │                                             [+ New policy version]       │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
-- **Add supplier / new policy version**: supplier fields (when adding), file drop or text area, one button "Extract rules". Progress: Extracting → Checking → Ready, then the review screen.
+- **New policy version**: file drop or text area, one button "Extract rules". Progress: Extracting → Checking → Ready, then the review screen.
 
 ### B3. Statuses
 
@@ -404,16 +403,16 @@ A supplier with no versions at all is charged as non-refundable with a note (A5.
 │ SOURCE TEXT                   │ ROWS   (lead = time before check-in)          │
 │                               │ # │ more than │ incl │ charge     │ quote │ ⚑ │
 │ "Cancellation charges apply   │ 1 │ 168 h     │ ☑    │ 0 %        │  ✓    │ ⚑ free period only implied
-│  [within 7 days of arrival]." │ 2 │ 0 h       │ ☑    │ [unknown▾] │  ✓    │ ⚑ amount not stated
+│  within 7 days of arrival."   │ 2 │ 0 h       │ ☑    │ [unknown▾] │  ✓    │ ⚑ amount not stated
 │                               │ + Add row                                     │
-│  (highlight = selected row)   │ Reads as: "7 days or more before check-in:    │
+│                               │ Reads as: "7 days or more before check-in:    │
 │                               │ free. Less than 7 days: ?"                    │
 ├───────────────────────────────┴───────────────────────────────────────────────┤
 │ Reviewer note: [100% within 7 days (ops ruling)]       Save · Reject · Approve │
 └────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- Left: the extracted text, with a link to the original. The selected row's `source_quote` is highlighted by exact match.
+- Left: the extracted text, with a link to the original. Each row's `source_quote` must appear in it word for word (an approval check).
 - Right: one editable line per row: cutoff (entered in hours or days, stored in seconds), "includes cutoff" checkbox, charge type, percent or fee (amount, currency, per item / per passenger), quote, flag. Under the rows, the policy read back as plain sentences, generated from the rows. **No raw JSON.**
 - Checks (B5) show at the top and on the failing row. Approve is disabled until all pass.
 
