@@ -119,7 +119,6 @@ Set these in `backend/.env` as `KEY=value` lines, or in the shell (the shell win
 |---|---|---|
 | `TRAILBACK_USER`, `TRAILBACK_PASSWORD` | yes | The one login, asked for by the browser. The name is recorded on every decision and audit event. |
 | `OPENAI_API_KEY` | no | Drafts policy rows from uploaded text. Without it, a new policy version opens empty for manual entry. Pricing never needs it. |
-| `OPENAI_MODEL` | no | Default `gpt-6-luna`, chosen by the eval (`docs/decisions/llm-model-choice.md`). |
 | `DATABASE_URL`, `TEST_DATABASE_URL` | no | Default to the Docker database on port 55432. |
 | `STORAGE_DIR` | no | Where uploaded policy files are kept. Default `backend/storage`. |
 
