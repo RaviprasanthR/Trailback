@@ -10,7 +10,7 @@ interface SupplierRow {
 }
 export interface Version {
   id: number; version_no: number; status: PolicyDetail['status']; source_filename: string | null
-  created_by: string; created_at: string; approved_by: string | null; approved_at: string | null
+  created_at: string; approved_by: string | null; approved_at: string | null
   reviewer_note: string | null
 }
 
@@ -96,7 +96,7 @@ export function Versions({ supplierId }: { supplierId: string }) {
             <td>v{v.version_no}</td>
             <td><span className={`status ${v.status}`}>{v.status}</span></td>
             <td>{v.source_filename}</td>
-            <td>{v.created_by} <span className="muted">{when(v.created_at)}</span></td>
+            <td>{when(v.created_at)}</td>
             <td>{v.approved_by && <>{v.approved_by} <span className="muted">{v.approved_at && when(v.approved_at)}</span></>}</td>
             <td>{v.reviewer_note}</td>
             <td><Link to={`/policies/${v.id}`}>{v.status === 'draft' ? 'Review' : 'View'}</Link></td>
