@@ -63,6 +63,9 @@ table { border-collapse: collapse; width: 100%; }
 .card dd { margin: 0; }
 blockquote { margin: 10px 0 0; padding-left: 10px; border-left: 3px solid var(--line); color: var(--muted); }
 .money { flex: 0 1 460px; }
+.side-by-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 0 24px; align-items: start; }
+.side-by-side .money { flex: 1 1 320px; }
+.side-by-side .decide { max-width: none; }
 .money .total th, .money .total td { border-top: 1px solid var(--text); font-weight: 700; padding-top: 6px; }
 .money .sub th, .money .sub td { color: var(--muted); }
 
@@ -99,7 +102,6 @@ blockquote { margin: 10px 0 0; padding-left: 10px; border-left: 3px solid var(--
 .settle { display: flex; gap: 6px; align-items: center; }
 .settle input { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; width: 180px; }
 
-.genuine { max-width: 560px; }
 select { font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 
 /* policy review (design doc B4) */

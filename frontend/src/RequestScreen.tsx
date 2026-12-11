@@ -54,16 +54,20 @@ export default function RequestScreen() {
           <Timeline calc={calc} />
           <h2>Items</h2>
           <Items calc={calc} />
-          <h2>Money</h2>
-          <MoneyPanel data={data} calc={calc} />
-          <h2>Genuine case</h2>
-          <GenuineCase data={data} onSaved={setData} />
-          {(data.status === 'open' || data.refund?.settlement_status === 'pending') && (
-            <>
-              <h2>{data.status === 'open' ? 'Decide' : 'Change the pending refund'}</h2>
-              <DecisionForm key={data.refund?.final_amount_inr ?? 'open'} data={data} calc={calc} onSaved={load} />
-            </>
-          )}
+          <div className="side-by-side">
+            <div>
+              <h2>Money</h2>
+              <MoneyPanel data={data} calc={calc} />
+              <h2>Genuine case</h2>
+              <GenuineCase data={data} onSaved={setData} />
+            </div>
+            {(data.status === 'open' || data.refund?.settlement_status === 'pending') && (
+              <div>
+                <h2>{data.status === 'open' ? 'Decide' : 'Change the pending refund'}</h2>
+                <DecisionForm key={data.refund?.final_amount_inr ?? 'open'} data={data} calc={calc} onSaved={load} />
+              </div>
+            )}
+          </div>
         </>
       )}
 
@@ -272,7 +276,7 @@ function DecisionForm({ data, calc, onSaved }: { data: RequestDetail; calc: Calc
     e.preventDefault()
     setSaving(true)
     setError('')
-    const body = JSON.stringify({ settlement_mode: mode, final_amount_inr: final, override_reason: reason || null })
+    const body = JSON.stringify({ settlement_mode: mode, final_amount_inr: final, override_reason: needsReason ? reason : null })
     try {
       if (refund) await api(`/refunds/${data.request.request_id}`, { method: 'PATCH', body })
       else await api(`/requests/${data.request.request_id}/decide`, { method: 'POST', body })
@@ -299,12 +303,13 @@ function DecisionForm({ data, calc, onSaved }: { data: RequestDetail; calc: Calc
         Final amount (₹, negative = customer owes)
         <input type="number" step="0.01" required value={final} onChange={(e) => setFinal(e.target.value)} />
       </label>
-      <label>
-        Reason {needsReason ? <strong>(required{calc.incomplete ? ': calculation incomplete' : ': amount changed'})</strong>
-          : <span className="muted">(optional)</span>}
-        <textarea rows={2} required={needsReason} value={reason} onChange={(e) => setReason(e.target.value)}
-                  placeholder="e.g. Patong waived the hotel charge after call, ref 4471" />
-      </label>
+      {needsReason && (
+        <label>
+          Reason <strong>(required: {calc.incomplete ? 'calculation incomplete' : 'amount changed'})</strong>
+          <textarea rows={2} required value={reason} onChange={(e) => setReason(e.target.value)}
+                    placeholder="e.g. Patong waived the hotel charge after call, ref 4471" />
+        </label>
+      )}
       {creditNoteBlocked && <p className="error">A credit note needs a final amount above zero.</p>}
       {error && <p className="error" role="alert">{error}</p>}
       <button className="primary" disabled={saving || creditNoteBlocked || (needsReason && !reason.trim())}>
