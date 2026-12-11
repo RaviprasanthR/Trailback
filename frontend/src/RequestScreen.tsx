@@ -49,7 +49,7 @@ export default function RequestScreen() {
           <Timeline calc={calc} />
           <h2>Items</h2>
           <Items calc={calc} />
-          <h2>Money</h2>
+          <h2>Calculation</h2>
           <MoneyPanel data={data} calc={calc} />
           {(data.status === 'open' || data.refund?.settlement_status === 'pending') && (
             <>
