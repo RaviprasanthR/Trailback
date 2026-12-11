@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from app.seed import CITY_TZ
 from engine.timing import service_window
 from engine.types import Booking, Item, Policy, Request, Rule
 
@@ -19,11 +20,6 @@ DATA = ROOT / "data"
 SEED = ROOT / "backend" / "seed" / "policies.json"
 IST = ZoneInfo("Asia/Kolkata")
 
-CITY_TZ = {c: "Asia/Kolkata" for c in ("Delhi", "Mumbai", "Chennai", "Bengaluru")}
-CITY_TZ |= {c: "Asia/Bangkok" for c in ("Bangkok", "Phuket", "Krabi")}
-CITY_TZ |= {"Singapore": "Asia/Singapore", "Ubud": "Asia/Makassar", "Seminyak": "Asia/Makassar",
-            "Denpasar": "Asia/Makassar", "Paris": "Europe/Paris", "Interlaken": "Europe/Zurich",
-            "Zurich": "Europe/Zurich", "Amsterdam": "Europe/Amsterdam"}
 
 
 def rows(name):
