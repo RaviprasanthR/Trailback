@@ -138,7 +138,6 @@ export interface RequestDetail {
   flags: string[]
   reason_category: string | null
   context: { has_insurance: boolean; non_refundable_inr: Money | null; mid_trip: boolean }
-  explanation: string | null
   audit: AuditEvent[]
 }
 

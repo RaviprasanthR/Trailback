@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from engine import price_request
-from engine.pricing import describe_rule, inr
+from engine.pricing import describe_rule
 from engine.timing import IST, IST_TYPES
 from engine.types import Booking as EBooking, Flag, Item, Policy, Request, Rule
 
@@ -192,7 +192,7 @@ def duplicate_of(session: Session, req: CancellationRequest) -> str | None:
     return event.after["duplicate_of"] if event else None
 
 
-# ---- genuine cases and the customer explanation ----
+# ---- genuine cases ----
 
 # research 10: first match wins, so the order matters ("death in the family" is bereavement, "father hospitalised" medical)
 CATEGORIES = {
@@ -236,45 +236,6 @@ def context(req: CancellationRequest, calc: dict | None) -> dict:
     return {"has_insurance": any(c.type == "insurance" for c in b.components),
             "non_refundable_inr": calc["totals"]["supplier_charges"] if calc else None,
             "mid_trip": b.departure_date <= day <= b.return_date}
-
-
-def explain(calc: dict | None) -> str | None:
-    """Customer reply built from the calculation (FR-012): its amounts are the money panel's."""
-    if calc is None:
-        return None
-    m = lambda key: inr(Decimal(calc["totals"][key]))
-    out = []
-    for l in calc["lines"]:
-        if l["status"] == "cancel":
-            if l["blocked_reason"]:
-                out.append(f"- {l['description']}: the supplier's charge is still being confirmed.")
-            elif l["note"]:
-                out.append(f"- {l['description']}: the supplier has no cancellation terms on file, so it is "
-                           f"non-refundable ({inr(Decimal(l['charge_inr']))}).")
-            else:
-                charge = Decimal(l["charge_inr"])
-                what = f"there is a charge of {inr(charge)}" if charge else "there is no charge"
-                out.append(f"- {l['description']}: cancelled {l['lead_text'].split(' (')[0]}; under the supplier's "
-                           f"terms (\"{l['source_quote']}\") {what}.")
-        elif l["status"] in ("used", "instay"):
-            out.append(f"- {l['description']}: already used, so it cannot be refunded.")
-    t = calc["totals"]
-    lines = ["Here is how your cancellation works out:", *out, "",
-             f"You paid {m('paid')}. The parts of the trip kept or already used come to {m('kept')}, the suppliers' "
-             f"cancellation charges to {m('supplier_charges')}, and PickYourTrail's cancellation fee to {m('pyt_fee')}."]
-    if Decimal(t["refund"]) > 0:
-        lines.append(f"Your refund is {m('refund')}.")
-    elif Decimal(t["balance_due"]) > 0:
-        lines.append(f"The charges are more than what was paid for the cancelled parts, so a balance of "
-                     f"{m('balance_due')} is due.")
-    else:
-        lines.append("The charges come to exactly what was paid for the cancelled parts, so there is no refund.")
-    if Decimal(t["credit_note_option"]) > 0:
-        lines.append(f"Alternatively, you can take a credit note of {m('credit_note_option')} (no PickYourTrail fee), "
-                     "valid for 12 months.")
-    if calc["incomplete"]:
-        lines.append("Some supplier charges are still being confirmed, so these amounts may change.")
-    return "\n".join(lines)
 
 
 # ---- what the screens show ----
@@ -479,7 +440,7 @@ def request_detail(session: Session, request_id: str) -> dict:
                                  for p in b.payments]},
         "status": req.status, "duplicate_of": duplicate_of(session, req), "calculation": calc,
         "decided": refund is not None, "refund": refund_json(refund), "flags": list_flags(req, calc),
-        "reason_category": req.reason_category, "context": context(req, calc), "explanation": explain(calc),
+        "reason_category": req.reason_category, "context": context(req, calc),
         "audit": [{"entity": e.entity, "entity_id": e.entity_id, "action": e.action, "before": e.before,
                    "after": e.after, "reason": e.reason, "actor": e.actor, "at": e.at} for e in events],
     })

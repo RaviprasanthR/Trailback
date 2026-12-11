@@ -44,5 +44,6 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 
 1. Merge `fix-review-findings` (code review: upload names kept to a base name, extraction off the event loop, rupee rounding, zero-refund reply, empty CSV, paise in the amount box, stale error, copied file, stray file).
 2. Merge `request-list-filters` (from `fix-review-findings`): request list search (request, booking, customer), status/flag/settlement filters and column sorting, kept in the URL; logic in `frontend/src/requestFilter.ts`.
-3. The full README, only when the user says so.
+3. Merge `remove-customer-reply` (from `request-list-filters`): the customer reply text is gone from the request screen, the API (`explanation` field, `service.explain`) and the docs; the genuine-case card stands alone.
+4. The full README, only when the user says so.
 - Local run: Postgres via `docker compose up -d db` (port **55432**); port 8000 is taken here, so `uvicorn app.main:app --port 8010` (no `--reload`: it misses changes on this drive) and `API_URL=http://localhost:8010 npx vite`.

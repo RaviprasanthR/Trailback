@@ -56,11 +56,8 @@ export default function RequestScreen() {
           <Items calc={calc} />
           <h2>Money</h2>
           <MoneyPanel data={data} calc={calc} />
-          <h2>Genuine case and customer reply</h2>
-          <div className="cards">
-            <GenuineCase data={data} onSaved={setData} />
-            <Explanation text={data.explanation ?? ''} />
-          </div>
+          <h2>Genuine case</h2>
+          <GenuineCase data={data} onSaved={setData} />
           {(data.status === 'open' || data.refund?.settlement_status === 'pending') && (
             <>
               <h2>{data.status === 'open' ? 'Decide' : 'Change the pending refund'}</h2>
@@ -331,8 +328,7 @@ function GenuineCase({ data, onSaved }: { data: RequestDetail; onSaved: (d: Requ
     }
   }
   return (
-    <div className="card">
-      <h3>Genuine case</h3>
+    <div className="card genuine">
       <dl>
         <dt><label htmlFor="category">Reason category</label></dt>
         <dd>
@@ -347,21 +343,6 @@ function GenuineCase({ data, onSaved }: { data: RequestDetail; onSaved: (d: Requ
       </dl>
       {error && <p className="error" role="alert">{error}</p>}
       <p className="muted">Goodwill is your call: change the final amount with a reason.</p>
-    </div>
-  )
-}
-
-function Explanation({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false)
-  async function copy() {
-    await navigator.clipboard.writeText(text)
-    setCopied(true)
-  }
-  return (
-    <div className="card explanation">
-      <div className="title-row"><h3>Customer explanation</h3>
-        <button type="button" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button></div>
-      <pre>{text}</pre>
     </div>
   )
 }

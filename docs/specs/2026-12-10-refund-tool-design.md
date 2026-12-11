@@ -95,7 +95,6 @@ From the worked examples in `data/worked_examples.md` and PYT ops rulings.
    - Money panel: paid (payments, minus earlier decided refunds as a separate line), kept, supplier charges, PYT fee (slabs shown), refund, credit note, balance due.
    - **Blocked item** (supplier's policy still in draft, or no FX rate for the fee currency): no charge, only the reason. The totals are marked **calculation incomplete**, and Decide requires a final amount and a reason.
    - **Genuine-case panel**: reason category (medical, bereavement, work, family event, change of plans, better deal), set by keyword rules on the reason text and editable (saved on `cancellation_requests.reason_category`, audited). Context: travel insurance on the booking, the non-refundable amount, whether the customer is mid-trip. The tool never decides goodwill; the user does, by changing the final amount with a reason.
-   - **Customer explanation**: generated from templates out of the calculation (no LLM), so its numbers always match.
    - **Decide**: pick the settlement: `credit_note` (PYT fee waived), `bank_transfer`, `upi` or `card_reversal`. The final amount is prefilled with the calculated one; changing it needs a reason (e.g. "Patong waived the hotel charge, ref 4471"). `credit_note` needs a final amount above zero. Saving, in one transaction: writes the `refunds` row with the breakdown, sets the request to `decided`, sets `is_active = false` on each item it cancelled, and writes an audit event. A credit note also creates its `credit_notes` row and is settled at once; a final amount of ₹0 is settled at once. While a refund is still pending, the settlement mode, final amount and reason can be changed (audited, on the stored calculation). Once settled, it is locked.
    - **Duplicate**: shown as "duplicate of CR-xxxx" with no money panel and no Decide.
    - Audit trail: every event on the request, its refund and its credit note.
@@ -304,7 +303,7 @@ Integrity rules the diagram can't show:
 ### A8. LLM use (only here)
 
 - Turning a policy document (supplier or PYT) into rows. The LLM never sees booking amounts, customers or reasons, and never computes money.
-- Not used for refund maths, customer explanations or goodwill.
+- Not used for refund maths or goodwill.
 
 | # | Concern | Decision |
 |---|---|---|

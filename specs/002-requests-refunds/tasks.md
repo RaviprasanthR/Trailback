@@ -46,11 +46,11 @@
 - [X] T022 [US3] `backend/app/service.py` `refunds_tab()`, `settle()`; `backend/app/main.py` `GET /api/refunds`, `POST /api/refunds/{id}/settle` — makes T021 pass
 - [X] T023 [US3] `frontend/src/Refunds.tsx`: four tabs with count and total, Mark settled with reference
 
-## Phase 6: User Story 4 — genuine cases and customer explanation (P3)
+## Phase 6: User Story 4 — genuine cases (P3)
 
-- [X] T024 [US4] Tests in `backend/tests/api/test_requests.py`: keyword categories on the sample reasons (one per category present in the data), `possible_genuine` flag, PATCH category audited, context (insurance on booking, non-refundable amount, mid-trip), explanation amounts equal the totals
-- [X] T025 [US4] `backend/app/service.py` `categorise()`, `explain()`, context; `backend/app/main.py` `PATCH /api/requests/{id}/category`; category saved on first view — makes T024 pass
-- [X] T026 [US4] `frontend/src/RequestScreen.tsx`: genuine-case panel (editable category, context) and the customer explanation with a copy button
+- [X] T024 [US4] Tests in `backend/tests/api/test_requests.py`: keyword categories on the sample reasons (one per category present in the data), `possible_genuine` flag, PATCH category audited, context (insurance on booking, non-refundable amount, mid-trip)
+- [X] T025 [US4] `backend/app/service.py` `categorise()`, context; `backend/app/main.py` `PATCH /api/requests/{id}/category`; category saved on first view — makes T024 pass
+- [X] T026 [US4] `frontend/src/RequestScreen.tsx`: genuine-case panel (editable category, context)
 
 ## Phase 7: Polish
 

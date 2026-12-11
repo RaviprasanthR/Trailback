@@ -70,7 +70,7 @@ backend/
 │   ├── db.py                    # SQLAlchemy engine, session, Base
 │   ├── models.py                # the 12 tables (data-model.md)
 │   ├── seed.py                  # python -m app.seed: load data/ + seed/policies.json, mark duplicates
-│   ├── service.py               # load inputs → engine; flags, category, explanation; decide, update, settle
+│   ├── service.py               # load inputs → engine; flags, category; decide, update, settle
 │   └── main.py                  # FastAPI routes (contracts/http-api.md)
 └── tests/
     ├── (001 engine tests)
@@ -85,7 +85,7 @@ frontend/
 └── src/
     ├── main.tsx, api.ts, format.ts (+ format.test.ts)
     ├── RequestsList.tsx
-    ├── RequestScreen.tsx        # header, timeline, items, money, genuine case, explanation, decide, audit
+    ├── RequestScreen.tsx        # header, timeline, items, money, genuine case, decide, audit
     ├── Refunds.tsx
     └── styles.css
 ```

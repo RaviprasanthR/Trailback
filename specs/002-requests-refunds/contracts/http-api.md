@@ -6,7 +6,7 @@ Base path `/api`. JSON; money as strings of whole rupees (`"755783"`, `"-690"`),
 |---|---|---|
 | `GET /requests` | List (FR-004/005) | `[{request_id, booking_id, customer, destination, requested_at, scope, status, amount, settlement_status, flags:[code]}]` |
 | `GET /requests.csv` | Export (FR-006) | `text/csv`, same columns, flags joined by `;` |
-| `GET /requests/{id}` | Request screen | `{request, booking:{facts, payments}, status, duplicate_of, calculation: breakdown \| null, decided: bool, refund \| null, reason_category, explanation, context:{has_insurance, non_refundable_inr, mid_trip}, flags, audit:[events]}` — `calculation` is live while open, stored once decided, null for a duplicate |
+| `GET /requests/{id}` | Request screen | `{request, booking:{facts, payments}, status, duplicate_of, calculation: breakdown \| null, decided: bool, refund \| null, reason_category, context:{has_insurance, non_refundable_inr, mid_trip}, flags, audit:[events]}` — `calculation` is live while open, stored once decided, null for a duplicate |
 | `PATCH /requests/{id}/category` | Edit category (FR-011) | `{reason_category}` → updated request; audited |
 | `POST /requests/{id}/decide` | Decide (FR-013–017) | `{settlement_mode, final_amount_inr, override_reason?}` → refund; 409 if not open |
 | `PATCH /refunds/{id}` | Change pending refund (FR-016) | `{settlement_mode?, final_amount_inr?, override_reason?}` → refund; 409 if settled |

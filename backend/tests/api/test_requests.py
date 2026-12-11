@@ -58,7 +58,7 @@ def test_unknown_request_is_404(client):
     assert res.status_code == 404 and res.json()["detail"]
 
 
-# ---- US4: reason category, context, customer explanation ----
+# ---- US4: reason category, context ----
 
 @pytest.mark.parametrize("rid, category", [
     ("CR-9008", "medical"), ("CR-9018", "medical"), ("CR-9019", "medical"), ("CR-9020", "medical"),
@@ -91,28 +91,8 @@ def test_context(client):
     assert client.get("/api/requests/CR-9004").json()["context"]["mid_trip"] is False
 
 
-@pytest.mark.parametrize("rid", ["CR-9002", "CR-9010", "CR-9020"])
-def test_explanation_amounts_equal_the_money_panel(client, rid):
-    from engine.pricing import inr
-    from decimal import Decimal
-    body = client.get(f"/api/requests/{rid}").json()
-    text, t = body["explanation"], body["calculation"]["totals"]
-    for key in ("paid", "kept", "supplier_charges", "pyt_fee"):
-        assert inr(Decimal(t[key])) in text, key
-    assert Decimal(t["credit_note_option"]) <= 0 or inr(Decimal(t["credit_note_option"])) in text
-    assert inr(Decimal(t["refund"] if Decimal(t["refund"]) > 0 else t["balance_due"])) in text
-
-
 def test_csv_export_with_no_requests(client, monkeypatch):
     from app import service
     monkeypatch.setattr(service, "list_requests", lambda session: [])
     res = client.get("/api/requests.csv")
     assert res.status_code == 200 and res.text == ""
-
-
-def test_zero_refund_reply_says_no_refund_not_a_balance():
-    from app.service import explain
-    totals = {k: "0" for k in ("paid", "kept", "supplier_charges", "pyt_fee", "refund", "balance_due",
-                               "credit_note_option")}
-    text = explain({"lines": [], "totals": totals, "incomplete": False})
-    assert "there is no refund" in text and "balance" not in text

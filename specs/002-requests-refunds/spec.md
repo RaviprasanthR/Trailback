@@ -63,17 +63,16 @@ The agent sees refunds in tabs: To pay, To collect, Credit notes, Settled, each 
 
 ### User Story 4 - Judge genuine cases with context (Priority: P3)
 
-The request screen shows a reason category from keyword rules on the reason text (medical, bereavement, work, family event, change of plans, better deal), editable and audited, plus context: travel insurance on the booking, the non-refundable amount, whether the customer is mid-trip. It also shows a customer explanation generated from the calculation.
+The request screen shows a reason category from keyword rules on the reason text (medical, bereavement, work, family event, change of plans, better deal), editable and audited, plus context: travel insurance on the booking, the non-refundable amount, whether the customer is mid-trip.
 
-**Why this priority**: Supports goodwill judgement and customer replies; the money is already right without it.
+**Why this priority**: Supports goodwill judgement; the money is already right without it.
 
-**Independent Test**: Open requests whose reasons mention a hospital, a death, work and a cheaper deal; check the category; change one and see the audit event; check the explanation's figures equal the money panel.
+**Independent Test**: Open requests whose reasons mention a hospital, a death, work and a cheaper deal; check the category; change one and see the audit event.
 
 **Acceptance Scenarios**:
 
 1. **Given** a reason mentioning "hospital" or "surgery", **Then** the category is medical and the list flags "possible genuine case".
 2. **Given** the agent changes the category, **Then** it is saved and audited.
-3. **Given** any open request, **Then** the customer explanation's amounts equal the money panel's exactly.
 
 ---
 
@@ -106,7 +105,6 @@ Request screen
 - **FR-009**: The screen MUST show booking facts, payments, request and reason; a timeline of items against the request moment; the item table (status, start in local time and IST, lead time, row and quote, FX rate and date, charge, plain-English line); the money panel (paid with earlier refunds as a separate line, kept, supplier charges, PYT fee with slabs, refund, credit note option, balance due); flags; and the audit trail.
 - **FR-010**: A duplicate MUST show "duplicate of CR-xxxx" with no money panel and no Decide.
 - **FR-011**: The reason category MUST be set by keyword rules when first shown, be editable, and each change MUST be audited.
-- **FR-012**: The customer explanation MUST be built from templates out of the calculation, without an LLM, so its numbers always match.
 
 Deciding
 - **FR-013**: Decide MUST take a settlement mode (`credit_note`, `bank_transfer`, `upi`, `card_reversal`) and a final amount prefilled with the calculated refund (or the credit note option for `credit_note`); a final amount different from the calculated one MUST have a reason.
