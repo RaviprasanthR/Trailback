@@ -52,7 +52,7 @@ export default function Suppliers() {
 
       {data.rows.length === 0 ? <p className="muted">No suppliers match.</p> : (
         <table className="grid">
-          <thead><tr><th>Supplier</th><th>Type</th><th>Currency</th><th>Active</th><th>Draft</th><th /></tr></thead>
+          <thead><tr><th>Supplier</th><th>Type</th><th>Currency</th><th>Version</th><th>Draft</th><th /></tr></thead>
           <tbody>
             {data.rows.map((s) => (
               <Fragment key={s.supplier_id}>
