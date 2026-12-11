@@ -111,6 +111,20 @@ Open http://localhost:5173 and sign in with the user and password from `backend/
 If port 8000 is taken, start the API with `--port 8010` and the frontend with
 `API_URL=http://localhost:8010 npm run dev`.
 
+### Or let Claude Code run it
+
+If you use [Claude Code](https://claude.com/claude-code), it can do the steps above for you. It reads this README
+and `CLAUDE.md` (the project notes) when it starts.
+
+```bash
+npm install -g @anthropic-ai/claude-code         # once
+cd Trailback
+claude "Set up and run this app by following README.md: start the database, install the backend and frontend, load the sample data, start the API and the frontend, and tell me the URL."
+```
+
+Create `backend/.env` yourself first (step 2): it holds your password and OpenAI key, so don't paste them into
+the chat. Claude asks before running commands; approve each one or stop it at any time.
+
 ## Settings
 
 Set these in `backend/.env` as `KEY=value` lines, or in the shell (the shell wins).
