@@ -218,6 +218,8 @@ def set_category(session: Session, request_id: str, category: str) -> dict:
     if category not in (*CATEGORIES, OTHERWISE):
         raise Refused(400, f"Unknown category '{category}'.")
     req = get_request(session, request_id, lock=True)
+    if req.status != "open":
+        raise Refused(409, f"{request_id} is {req.status}; the category can only be changed while it is open.")
     before = category_of(req)
     if category != req.reason_category:
         req.reason_category = category

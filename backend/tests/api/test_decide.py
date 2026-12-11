@@ -115,3 +115,11 @@ def test_second_request_on_a_booking_sees_the_first(client, session):
 def test_malformed_amount_is_a_plain_400(client):
     res = decide(client, "CR-9001", "upi", "abc")
     assert res.status_code == 400 and res.json()["detail"].startswith("Invalid input")
+
+
+def test_category_locked_once_decided(client, session):
+    assert decide(client, "CR-9010", "upi", "9099").status_code == 200
+    before = session.get(CancellationRequest, "CR-9010").reason_category
+    res = client.patch("/api/requests/CR-9010/category", json={"reason_category": "better_deal"})
+    assert res.status_code == 409 and "decided" in res.json()["detail"]
+    assert session.get(CancellationRequest, "CR-9010").reason_category == before
