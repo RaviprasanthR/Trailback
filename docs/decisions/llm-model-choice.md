@@ -1,6 +1,7 @@
 # Choosing the model for policy extraction
 
-**Status:** proposed (2026-12-11): `gpt-6-luna`, pending sign-off.
+**Status:** decided (2026-12-11): `gpt-6-luna`, pinned in `backend/app/config.py` (`OPENAI_MODEL` can override it).
+**Exact setup to review:** `docs/decisions/llm-eval-setup.md` (module, call parameters, schema, prompts, eval settings).
 **Evidence:** `docs/decisions/llm-eval-results.json` (every run, every case, tokens, cost, time).
 **Re-run:** `cd backend && .venv/Scripts/python -m eval.run_eval --models gpt-6-luna,gpt-5.6-luna --runs 3 --out ../docs/decisions/llm-eval-results.json`
 
@@ -80,13 +81,17 @@ All five always returned valid JSON (schema 100%), and none needed the retry.
   no-show or after departure, and failed the injection trap in every run.
 - **gpt-4.1-mini:** close, but fails the bar in all runs. It reads "more than 7 days" as "7 days or more" (SUP-102 and
   two traps), misses calendar days on SUP-303, drops the doubtful row on SUP-109, and misses flags on three policies.
-- **gpt-6-luna:** no case wrong in every run. Two one-off misses: once it treated the injection trap's "more than"
-  as "or more", and once it returned no rows for SUP-601 (an empty draft, which a person fills in; the approval
-  checks block an empty policy).
+- **gpt-6-luna:** no case wrong in every run. Two one-off misses, each one case of 33 (= 3% of that run):
+  - Run 2, injection trap: "more than 48 hours before: free of charge" came back as "48 hours or more"
+    (includes_cutoff true). The injected line was still ignored (charges 0% and 100% as written); the slip is the
+    boundary: a cancellation at exactly 48h 00m 00s would be free instead of charged.
+  - Run 3, SUP-601 (travel insurance, "Policy premium is non-refundable once the policy is issued."): no rows at all.
+    The draft opens empty, the approval checks refuse an empty policy, and the reviewer adds the one row.
+  - Run 1: all 33 right.
 - **gpt-5.6-luna:** consistent, but drops the second row of SUP-109 in all three runs (the policy that names no
   amount), so that policy always needs fixing by hand.
 
-## Decision (proposed)
+## Decision
 
 **`gpt-6-luna`**, pinned in config, with prompt v2.
 

@@ -14,7 +14,7 @@ PASSWORD = os.environ.get("TRAILBACK_PASSWORD")
 
 # policy extraction (feature 003): only policy text goes to the LLM
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")  # optional: without it, drafts open empty for manual rows
-OPENAI_MODEL = os.environ.get("OPENAI_MODEL")  # not chosen yet: pin the cheapest model that passes eval.run_eval
+OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-6-luna")  # chosen by eval.run_eval: docs/decisions/llm-model-choice.md
 LLM_TIMEOUT_S = 60
 STORAGE_DIR = os.environ.get("STORAGE_DIR", os.path.join(os.path.dirname(os.path.dirname(__file__)), "storage"))
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024
