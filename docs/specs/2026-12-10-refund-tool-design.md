@@ -55,7 +55,7 @@ From the worked examples in `data/worked_examples.md` and PYT ops rulings.
 2. **Fixed fees** are converted at the request date's FX rate. If that date is missing, the **higher** of the nearest earlier and later rates is used. The fee is capped at the item's sell price.
 3. **Service start and end.** `components.starts_at` and `ends_at` (timestamptz) are worked out once, when the item is saved, from the service date, local time and the city's IANA timezone (`cities.timezone`), so summer time is handled. A blank time means 00:00 local. Visa and insurance are timed in IST. Hotels end at checkout (service date + nights).
 4. **Lead time** = `starts_at` − the request time, in seconds. Deadlines run from **when the customer raised the request**, not when it was processed. For a policy whose `cutoff_unit` is `calendar_days` (SUP-303 only), lead = the service's local date − the request's date in the same timezone, in whole days.
-5. **Which row applies.** Rows are read in `seq` order; the first where lead > cutoff, or lead = cutoff and `includes_cutoff` is true, applies. The last row always has cutoff 0 with `includes_cutoff` true, so every request before the start matches a row. Policy wording maps to rows by a fixed table, also given to the LLM:
+5. **Which row applies.** Rows are read in `seq` order; the first where lead > cutoff, or lead = cutoff and `includes_cutoff` is true, applies. If no row matches (the last row ends before the start), the item is charged in full (100%), with the note "no row covers this time". Policy wording maps to rows by a fixed table, also given to the LLM:
 
    | Wording | Row |
    |---|---|
@@ -288,7 +288,7 @@ Integrity rules the diagram can't show:
 - Partial unique index: at most one `active` version per supplier (PYT included). Approving a draft sets it `active` and the previous `active` one `inactive`, in one transaction.
 - `active` and `inactive` versions and their `policy_rules` are never edited; a change is a new `draft` version (rows copied). Draft rows are edited in place, each edit audited.
 - A new item gets its supplier's `active` version in `policy_id`, which never changes afterwards. Approving a supplier's first version fills `policy_id` on its items that have none.
-- `policy_rules` per version: `seq` unique; cutoffs strictly decreasing; the last row cutoff 0 with `includes_cutoff` true.
+- `policy_rules` per version: `seq` unique; cutoffs strictly decreasing; time after the last row is charged 100%.
 - `starts_at` and `ends_at` are computed on save from service date, local time and city timezone (A5.3).
 - Deciding a refund sets `is_active = false` on every item it cancelled, in the same transaction. A decided request always shows its stored breakdown.
 - `refunds.override_reason` is required when `final_amount_inr` differs from the calculated amount for the chosen settlement.
@@ -434,7 +434,7 @@ Approval checks (pure functions, all must pass):
 
 | Check | Example in the data |
 |---|---|
-| At least one row; cutoffs strictly decreasing; last row cutoff 0 with `includes_cutoff` true | — |
+| At least one row; cutoffs strictly decreasing (time after the last row is charged 100%) | — |
 | No `charge_type = unknown`; percent 0–100; a fixed fee has amount > 0, currency and unit | SUP-109 row 2 until set to 100% |
 | Every `source_quote` found word for word in `extracted.txt` | catches invented rows |
 | FX rates exist for every fee currency other than INR | — |

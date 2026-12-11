@@ -62,7 +62,7 @@ When the engine cannot price an item safely, it blocks that item and says why, i
 
 1. **Given** an item with no policy version whose supplier has only a draft, **When** priced, **Then** the item is blocked: "policy for SUP-xxx is awaiting approval".
 2. **Given** a fixed fee in a currency with no FX rates at all, **When** priced, **Then** the item is blocked: "no FX rate for <currency>".
-3. **Given** policy rows where no row applies (only possible if rows skipped the approval checks), **When** priced, **Then** the item is blocked: "policy rows incomplete"; never treated as free.
+3. **Given** policy rows where no row applies (the request came after the last row ends), **When** priced, **Then** the item is charged in full (100%) with the note "no row covers this time"; never treated as free.
 4. **Given** any blocked item, **When** totals are produced, **Then** the result is flagged "calculation incomplete" and lists every blocked item with its reason.
 
 ---
@@ -78,7 +78,7 @@ A policy reviewer (feature 003) checks a version's rows before approving it. The
 **Acceptance Scenarios**:
 
 1. **Given** rows whose cutoffs are not strictly decreasing, **When** checked, **Then** it fails and names the rows.
-2. **Given** rows whose last cutoff is not 0 with `includes_cutoff` true, **When** checked, **Then** it fails: "last row must cover up to the start".
+2. **Given** rows whose last cutoff is not 0, **When** checked, **Then** they pass: the time after the last row is charged 100% when priced.
 3. **Given** a row with `charge_type = unknown`, **When** checked, **Then** it fails until it is a percent or fixed charge.
 4. **Given** a row whose source quote is not found word for word in the policy text, **When** checked, **Then** it fails and names the row.
 5. **Given** a fixed fee in a currency with no FX rates, **When** checked, **Then** it fails.
@@ -166,7 +166,7 @@ If part of a booking was already cancelled by an earlier decided request, a late
 
 **Approval checks**
 
-- **FR-016**: The checks MUST fail, naming the row, when: there are no rows; cutoffs are not strictly decreasing by `seq`; the last row is not cutoff 0 with `includes_cutoff` true; a row has `charge_type = unknown`; a percent is outside 0–100; a fixed fee lacks a positive amount, currency or unit; a source quote is not found word for word in the policy text; a fee currency has no FX rates; any row has a flag and the reviewer note is empty; `cutoff_unit` is `inr` for a supplier, or not `inr` for PYT.
+- **FR-016**: The checks MUST fail, naming the row, when: there are no rows; cutoffs are not strictly decreasing by `seq`; a row has `charge_type = unknown`; a percent is outside 0–100; a fixed fee lacks a positive amount, currency or unit; a source quote is not found word for word in the policy text; a fee currency has no FX rates; any row has a flag and the reviewer note is empty; `cutoff_unit` is `inr` for a supplier, or not `inr` for PYT.
 - **FR-017**: The checks MUST add a flag to a row whose fee currency differs from the supplier's contract currency.
 - **FR-018**: PYT's fee rows MUST pass the same checks, with percent charges only.
 
@@ -237,7 +237,7 @@ Source: the prototype (`analysis/build_cases.py`), which reproduces worked examp
 - **SC-003**: 100% of priced lines carry an explanation: a status reason, or a row, quote and working.
 - **SC-004**: In blocked-path tests, 0 items receive a charge when they should be blocked, and every blocked item states its reason.
 - **SC-005**: The same request priced twice gives identical results.
-- **SC-006**: All 30 data-pack policies as rows (with their rulings' reviewer notes) and PYT's fee rows pass the approval checks, and each seeded invalid variant (cutoffs out of order, last row not 0, unknown charge, quote not found, missing FX rate, flag without note) fails with a message naming the row.
+- **SC-006**: All 30 data-pack policies as rows (with their rulings' reviewer notes) and PYT's fee rows pass the approval checks, and each seeded invalid variant (cutoffs out of order, unknown charge, quote not found, missing FX rate, flag without note) fails with a message naming the row.
 - **SC-007**: Pricing all 26 cases takes under 1 second in total, so an agent sees the answer instantly.
 
 ## Assumptions

@@ -107,10 +107,11 @@ def test_no_fx_rate_blocks_the_item():
     assert r.lines[0].blocked_reason == "no FX rate for XYZ" and r.incomplete
 
 
-def test_no_row_applying_blocks_and_is_never_free():
-    r = one_item(pol(pct(1, 48 * H, True, 0)), 10 * H)  # invalid rows: last cutoff is not 0
-    assert r.lines[0].blocked_reason == "policy rows incomplete" and r.lines[0].charge_inr is None
-    assert r.incomplete
+def test_time_below_the_last_row_is_charged_in_full():
+    r = one_item(pol(pct(1, 48 * H, True, 0)), 10 * H)  # last row ends 48 h before the start
+    line = r.lines[0]
+    assert line.blocked_reason is None and line.rule_seq is None and not r.incomplete
+    assert line.charge_inr == line.sell_price_inr and "no row covers" in line.note
 
 
 def test_every_blocked_item_is_listed():
