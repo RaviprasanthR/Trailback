@@ -2,7 +2,7 @@
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
+    headers: init?.body instanceof FormData ? init.headers : { 'Content-Type': 'application/json', ...init?.headers },  // the browser sets the multipart boundary
   })
   if (!res.ok) {
     const body = await res.json().catch(() => null)
@@ -154,4 +154,39 @@ export const FLAG_LABELS: Record<string, string> = {
   possible_genuine: 'possible genuine case',
   no_policy: 'no policy on file',
   incomplete: 'calculation incomplete',
+}
+
+export interface PolicyRow {
+  seq: number
+  cutoff: number
+  includes_cutoff: boolean
+  charge_type: 'percent' | 'fixed' | 'unknown'
+  charge_percent: string | null
+  fee_amount: string | null
+  fee_currency: string | null
+  fee_unit: 'per_item' | 'per_passenger' | null
+  source_quote: string
+  flag: string | null
+  label?: string
+  quote_found?: boolean
+}
+
+export interface PolicyDetail {
+  id: number
+  supplier: { supplier_id: string; name: string; service_type: string; contract_currency: string }
+  version_no: number
+  status: 'draft' | 'active' | 'inactive' | 'rejected'
+  cutoff_unit: 'seconds' | 'calendar_days' | 'inr'
+  source_text: string
+  source_filename: string | null
+  has_file: boolean
+  reviewer_note: string | null
+  created_by: string
+  created_at: string
+  approved_by: string | null
+  approved_at: string | null
+  rows: PolicyRow[]
+  checks: { ok: boolean; failures: { seq: number | null; message: string }[] }
+  extraction: { outcome: string; error?: string; model?: string; prompt_version?: string; cost_usd?: string; attempts?: number } | null
+  audit: { action: string; before: unknown; after: unknown; reason: string | null; actor: string; at: string }[]
 }

@@ -26,10 +26,24 @@ On macOS/Linux use `.venv/bin/` instead of `.venv/Scripts/`. If port 8000 is tak
 `--port 8010` and start the frontend with `API_URL=http://localhost:8010 npm run dev`.
 
 Settings (environment): `DATABASE_URL`, `TEST_DATABASE_URL`, `TRAILBACK_USER` (the name recorded on every
-decision and audit event; default `Support agent`).
+decision and audit event; default `Support agent`), `OPENAI_API_KEY` (optional: drafts policy rows from
+uploaded text; without it a new version opens empty for manual entry, and pricing never needs it),
+`OPENAI_MODEL` (default `gpt-4.1-mini`), `STORAGE_DIR` (uploaded policy files; default `backend/storage`).
+
+The schema is created at startup, without migrations. After pulling a schema change, recreate the local
+database and reseed:
+`.venv/Scripts/python -c "from app.db import Base, engine; import app.models; Base.metadata.drop_all(engine); Base.metadata.create_all(engine)"`
+then `.venv/Scripts/python -m app.seed`.
+
+Extraction eval (calls the real model; sends the sample policy texts to OpenAI):
+`.venv/Scripts/python -m eval.run_eval [--model gpt-4.1-mini]` scores the 30 sample policies plus three traps
+(prompt injection, missing charge, foreign-currency fee), prints cost, and exits 1 below the thresholds
+(schema 100 %, rows 90 %, injection 100 %).
 
 Screens: requests list (live amounts, flags, CSV export) → request screen (timeline, items with policy quotes and
 working, money panel, genuine case, customer explanation, decide) → refunds (to pay, to collect, credit notes,
-settled).
+settled) → suppliers (drafts waiting, versions, add supplier, upload or paste a new version) → policy review
+(text beside editable rows, approval checks, flags and note, approve, reject, edit as new version) → PYT policy
+(fee bands, versions).
 
 After cloning, enable the commit message check: `git config core.hooksPath .githooks`

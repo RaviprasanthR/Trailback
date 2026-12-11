@@ -1,0 +1,171 @@
+"""US2: rows drafted by the LLM (a fake OpenAI client here: no network), file reading, fallbacks."""
+import io
+from types import SimpleNamespace
+
+import pytest
+from sqlalchemy import select
+
+from app.extract import Extraction, OpenAIExtractor, get_extractor
+from app.models import AuditEvent
+from app.seed import policy_texts
+
+SUP102 = policy_texts()["SUP-102"]
+SUP102_ANSWER = {"cutoff_unit": "hours", "rows": [
+    {"cutoff": 168, "includes_cutoff": False, "charge_type": "percent", "charge_percent": 0, "fee_amount": None,
+     "fee_currency": None, "fee_unit": None, "source_quote": "Cancellations more than 7 days prior to arrival: no charge.",
+     "flag": None},
+    {"cutoff": 72, "includes_cutoff": True, "charge_type": "percent", "charge_percent": 50, "fee_amount": None,
+     "fee_currency": None, "fee_unit": None,
+     "source_quote": "Cancellations between 7 and 3 days prior to arrival: 50% of the booking value.", "flag": None},
+    {"cutoff": 0, "includes_cutoff": True, "charge_type": "percent", "charge_percent": 100, "fee_amount": None,
+     "fee_currency": None, "fee_unit": None,
+     "source_quote": "Cancellations less than 3 days prior to arrival, or no-show: 100% of the booking value.", "flag": None},
+]}
+
+
+def reply(answer=None, refusal=None, tokens=(1000, 200)):
+    parsed = Extraction.model_validate(answer) if answer else None
+    message = SimpleNamespace(parsed=parsed, refusal=refusal)
+    return SimpleNamespace(choices=[SimpleNamespace(message=message)],
+                           usage=SimpleNamespace(prompt_tokens=tokens[0], completion_tokens=tokens[1]))
+
+
+class FakeClient:
+    """Stands in for openai.OpenAI: each call takes the next scripted reply (or raises it)."""
+    def __init__(self, *script):
+        self.script, self.calls = list(script), []
+        self.chat = SimpleNamespace(completions=SimpleNamespace(parse=self.parse))
+
+    def parse(self, **kwargs):
+        self.calls.append(kwargs)
+        step = self.script.pop(0)
+        if isinstance(step, Exception):
+            raise step
+        return step
+
+
+@pytest.fixture
+def use(client):
+    from app.main import app
+
+    def install(fake):
+        app.dependency_overrides[get_extractor] = lambda: OpenAIExtractor(fake, "gpt-4.1-mini")
+        return fake
+    return install
+
+
+def new_version(client, supplier="SUP-102", text=SUP102, **files):
+    res = client.post(f"/api/suppliers/{supplier}/policies", **({"files": files} if files else {"data": {"text": text}}))
+    return res
+
+
+def extracted(session, pid):
+    return session.scalars(select(AuditEvent).where(AuditEvent.entity_id == str(pid),
+                                                    AuditEvent.action == "extracted")).one().after
+
+
+def test_rows_drafted_and_call_recorded(client, session, use):
+    fake = use(FakeClient(reply(SUP102_ANSWER)))
+    res = new_version(client)
+    assert res.status_code == 200, res.text
+    d = res.json()
+    assert [r["cutoff"] for r in d["rows"]] == [604800, 259200, 0] and d["cutoff_unit"] == "seconds"
+    assert d["checks"]["ok"], d["checks"]
+    event = extracted(session, d["id"])
+    assert (event["outcome"], event["model"], event["attempts"]) == ("ok", "gpt-4.1-mini", 1)
+    assert event["prompt_version"] == "extract_supplier_policy.v1"
+    assert (event["input_tokens"], event["output_tokens"]) == (1000, 200)
+    assert event["cost_usd"] == "0.00072"  # 1000 × 0.40/M + 200 × 1.60/M
+    call = fake.calls[0]
+    assert call["temperature"] == 0 and call["response_format"] is Extraction
+    sent = " ".join(m["content"] for m in call["messages"])
+    assert "<policy_text>" in sent and SUP102.strip()[:40] in sent and "hotel" in sent and "THB" in sent
+    assert "PYT-" not in sent and "Customer" not in sent  # policy text only (constitution I)
+
+
+def test_invalid_answer_gets_one_retry(client, session, use):
+    fake = use(FakeClient(reply(refusal="cannot comply"), reply(SUP102_ANSWER)))
+    d = new_version(client).json()
+    assert len(d["rows"]) == 3 and extracted(session, d["id"])["attempts"] == 2
+    assert "cannot comply" in fake.calls[1]["messages"][-1]["content"]  # the error is fed back
+
+
+def test_two_invalid_answers_leave_an_empty_draft(client, session, use):
+    use(FakeClient(reply(refusal="no"), reply(refusal="still no")))
+    d = new_version(client).json()
+    event = extracted(session, d["id"])
+    assert d["rows"] == [] and d["status"] == "draft" and event["outcome"] == "failed" and "still no" in event["error"]
+
+
+def test_api_errors_leave_an_empty_draft(client, session, use):
+    use(FakeClient(TimeoutError("timed out"), TimeoutError("timed out again")))
+    d = new_version(client).json()
+    assert d["rows"] == [] and extracted(session, d["id"])["outcome"] == "failed"
+
+
+def test_no_llm_configured(client, session):
+    d = new_version(client).json()
+    assert d["rows"] == [] and extracted(session, d["id"]) == {"outcome": "skipped",
+                                                               "error": "LLM not configured: enter the rows by hand."}
+
+
+def test_fee_currency_other_than_contract_is_flagged(client, use):
+    text = policy_texts()["SUP-403"]
+    quote = next(line.strip() for line in text.splitlines() if "USD" in line)
+    use(FakeClient(reply({"cutoff_unit": "hours", "rows": [
+        {"cutoff": 0, "includes_cutoff": True, "charge_type": "fixed", "charge_percent": None, "fee_amount": 150,
+         "fee_currency": "USD", "fee_unit": "per_passenger", "source_quote": quote, "flag": None}]})))
+    d = new_version(client, "SUP-403", text).json()
+    assert "differs from contract currency INR" in d["rows"][0]["flag"]
+    assert "flags need a reviewer note" in [f["message"] for f in d["checks"]["failures"]]
+
+
+def docx_bytes(text):
+    import docx
+    doc = docx.Document()
+    for line in text.splitlines():
+        doc.add_paragraph(line)
+    buf = io.BytesIO()
+    doc.save(buf)
+    return buf.getvalue()
+
+
+def pdf_bytes(text):
+    """A one-page PDF with a text layer (empty text: like a scan, nothing to read)."""
+    stream = f"BT /F1 12 Tf 10 50 Td ({text}) Tj ET".encode() if text else b""
+    objs = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
+            b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 600 100]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+            b"<</Length %d>>stream\n" % len(stream) + stream + b"\nendstream",
+            b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
+    out, offsets = b"%PDF-1.4\n", []
+    for i, body in enumerate(objs, start=1):
+        offsets.append(len(out))
+        out += b"%d 0 obj" % i + body + b"endobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    return out + b"trailer<</Size %d/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF" % (len(objs) + 1, xref)
+
+
+@pytest.mark.parametrize("name, data", [
+    ("policy.txt", "﻿Free cancellation up to 24 hours before.".encode()),
+    ("policy.md", b"# Terms\n\nFree cancellation up to 24 hours before."),
+    ("policy.docx", docx_bytes("Free cancellation up to 24 hours before.")),
+    ("policy.pdf", pdf_bytes("Free cancellation up to 24 hours before.")),
+])
+def test_uploads_are_read(client, name, data):
+    res = new_version(client, "SUP-299", file=(name, data))
+    assert res.status_code == 200, res.text
+    d = res.json()
+    assert "Free cancellation up to 24 hours before." in d["source_text"] and not d["source_text"].startswith("﻿")
+    assert d["source_filename"] == name and d["has_file"]
+    assert client.get(f"/api/policies/{d['id']}/file").content == data
+
+
+@pytest.mark.parametrize("name, data, message", [
+    ("scan.pdf", pdf_bytes(""), "no readable text"),
+    ("rates.xlsx", b"PK\x03\x04", "PDF, DOCX, TXT or MD"),
+    ("big.txt", b"a" * (2 * 1024 * 1024 + 1), "2 MB"),
+])
+def test_bad_uploads_are_refused(client, name, data, message):
+    res = new_version(client, "SUP-299", file=(name, data))
+    assert res.status_code == 400 and message in res.json()["detail"]

@@ -1,6 +1,8 @@
 """Load the sample data and the seeded policy rows (design doc B6). Run: python -m app.seed"""
 import csv
 import json
+import re
+from functools import cache
 from datetime import date, datetime, time
 from decimal import Decimal
 from pathlib import Path
@@ -29,15 +31,27 @@ CITY_TZ |= {"Singapore": "Asia/Singapore", "Ubud": "Asia/Makassar", "Seminyak": 
             "Zurich": "Europe/Zurich", "Amsterdam": "Europe/Amsterdam"}
 
 
+@cache
+def policy_texts() -> dict[str, str]:
+    """Supplier id -> its policy text in the data pack (the source its quotes are checked against)."""
+    md = (DATA / "supplier_policies.md").read_text(encoding="utf-8")
+    out = {}
+    for blk in md.split("\n## ")[1:]:
+        sid = blk.split(" - ", 1)[0].strip()
+        out[sid] = re.search(r"Contract currency: \w+\s*\n(.*)", blk, re.S).group(1)
+    return out
+
+
 def rows(name):
     with open(DATA / name, encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
-def add_policy(session, supplier_id, p):
+def add_policy(session, supplier_id, p, source_text):
     policy = SupplierPolicy(supplier_id=supplier_id, version_no=p["version_no"], status=p["status"],
                             cutoff_unit=p["cutoff_unit"], reviewer_note=p["reviewer_note"], created_by=SEEDED_BY,
-                            approved_by=SEEDED_BY, approved_at=datetime.now(IST))
+                            approved_by=SEEDED_BY, approved_at=datetime.now(IST), source_filename="data-pack",
+                            source_text=source_text)
     policy.rules = [PolicyRule(seq=r["seq"], cutoff=r["cutoff"], includes_cutoff=r["includes_cutoff"],
                                charge_type=r["charge_type"], charge_percent=r.get("charge_percent"),
                                fee_amount=r.get("fee_amount"), fee_currency=r.get("fee_currency"),
@@ -63,12 +77,12 @@ def load(session: Session) -> None:
     pyt = policies["PYT"]
     session.add(Supplier(supplier_id="PYT", name=pyt["name"], service_type=pyt["service_type"],
                          contract_currency=pyt["contract_currency"]))
-    add_policy(session, "PYT", pyt)
+    add_policy(session, "PYT", pyt, (DATA / "pyt_cancellation_policy.md").read_text(encoding="utf-8"))
     version = {}
     for sid, p in policies["suppliers"].items():
         session.add(Supplier(supplier_id=sid, name=p["name"], service_type=p["service_type"],
                              contract_currency=p["contract_currency"]))
-        version[sid] = add_policy(session, sid, p)
+        version[sid] = add_policy(session, sid, p, policy_texts()[sid])
     for c in components:  # suppliers with no policy on file (SUP-299)
         if c["supplier_id"] not in version and session.get(Supplier, c["supplier_id"]) is None:
             session.add(Supplier(supplier_id=c["supplier_id"], name=c["supplier_name"], service_type=c["type"],

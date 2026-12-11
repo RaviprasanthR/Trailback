@@ -27,18 +27,20 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 
 | # | Feature | Branch | State |
 |---|---|---|---|
-| 001 | Refund engine (pure Python) | `001-refund-engine` | implemented: 124 tests pass (26/26 golden); PR #1 open, in review |
-| 002 | Requests, refunds, credit notes (API, DB, seed, UI) | `002-requests-refunds` (from 001) | T001–T028 done (US1–US4: list, request screen, decide, refunds queue, genuine case, explanation; 187 backend + 6 frontend tests; quickstart checked in the browser); PR #2 open, stacked on #1 |
-| 003 | Supplier and PYT policies (upload, LLM rows, review, approve) | — | not started |
+| 001 | Refund engine (pure Python) | `001-refund-engine` | merged (PR #1) |
+| 002 | Requests, refunds, credit notes (API, DB, seed, UI) | `002-requests-refunds` | merged (PR #2): 187 backend + 6 frontend tests |
+| 003 | Supplier and PYT policies (upload, LLM rows, review, approve) | `003-supplier-policies` (from main) | PR #3 open: 221 backend + 9 frontend tests |
 
 ## Status (2026-12-11)
 
 - 001 done: `backend/engine/` (types, timing, pricing, checks), `backend/seed/policies.json` (30 suppliers + PYT fee rows, active v1), `backend/tests/` (124 tests; loaders in `tests/conftest.py` read `data/` and the seed). All tasks T001–T024 marked done.
 - Run: `cd backend && .venv/Scripts/python -m pytest -q` (venv: `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`).
 - Gotcha fixed: subtract datetimes in UTC (same-tzinfo subtraction ignores DST) — `engine/timing.py`.
+- 003 done: `app/policies.py` (versions, rows, checks, approve/reject, suppliers), `app/extract.py` (file reading, OpenAI structured call, retry, cost), `prompts/*.v1.md`, `eval/` (run_eval + traps); screens Suppliers, PolicyReview, PytPolicy. Dev DB recreated and reseeded; it now holds SUP-299 v1 (manual, active) and a rejected SUP-101 v2 from the walkthrough.
+- Gotchas: saving rows deletes the old ones first (flush) because of the (policy, seq) unique key; the chrome-devtools `fill` on a multi-line textarea doesn't fire React's onChange (use a native setter + input event).
 
 ## Next
 
-1. 002 is complete: PR #2 (base `001-refund-engine`). Postgres: start Docker Desktop, `docker compose up -d db` (host port **55432**: local Postgres installs hold 5432 and 5433). API tests use `trailback_test`; `tests/api/__init__.py` exists so its conftest doesn't clash. Port 8000 is taken by a Docker container here: run `uvicorn app.main:app --port 8010` and `API_URL=http://localhost:8010 npx vite` (proxy target defaults to 8000).
-2. When PR #1 merges, retarget PR #2 to `main` (`gh pr edit 2 --base main`; rebase onto `main` if #1 was squashed).
-3. Feature 003 (supplier and PYT policies: upload, LLM rows, review, approve), then the full README.
+1. Merge PR #3 (003). The eval (`python -m eval.run_eval`) has not been run: it needs `OPENAI_API_KEY`; run it once with a key to confirm the pinned model.
+2. Then the full README.
+- Local run: Postgres via `docker compose up -d db` (port **55432**); port 8000 is taken here, so `uvicorn app.main:app --port 8010` (no `--reload`: it misses changes on this drive) and `API_URL=http://localhost:8010 npx vite`.

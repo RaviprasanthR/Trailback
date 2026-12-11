@@ -41,3 +41,16 @@ def test_reseeding_changes_nothing(session):
     before = counts(session), count(session, AuditEvent)
     seed(session)
     assert (counts(session), count(session, AuditEvent)) == before
+
+
+def test_seeded_versions_keep_their_text_and_pass_the_checks(session):
+    from app.service import to_policy
+    from engine import check_policy
+    fx = set(session.scalars(select(FxRate.currency)))
+    versions = session.scalars(select(SupplierPolicy)).all()
+    assert len(versions) == 31
+    for p in versions:
+        assert p.source_text.strip() and p.source_filename == "data-pack", p.supplier_id
+        currency = None if p.supplier_id == "PYT" else session.get(Supplier, p.supplier_id).contract_currency
+        result = check_policy(to_policy(p), p.source_text, currency, fx)
+        assert result.ok, (p.supplier_id, result.failures)

@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from app.seed import CITY_TZ
+from app.seed import CITY_TZ, policy_texts  # noqa: F401  (used by test_checks)
 from engine.timing import service_window
 from engine.types import Booking, Item, Policy, Request, Rule
 
@@ -56,17 +56,6 @@ def pyt():
 @cache
 def fx():
     return {(date.fromisoformat(r["date"]), r["currency"]): Decimal(r["inr_per_unit"]) for r in rows("fx_rates.csv")}
-
-
-@cache
-def policy_texts():
-    """Supplier id -> policy text (the source the quotes must be found in)."""
-    md = (DATA / "supplier_policies.md").read_text(encoding="utf-8")
-    out = {}
-    for blk in md.split("\n## ")[1:]:
-        sid = blk.split(" - ", 1)[0].strip()
-        out[sid] = re.search(r"Contract currency: \w+\s*\n(.*)", blk, re.S).group(1)
-    return out
 
 
 @cache
