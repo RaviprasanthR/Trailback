@@ -206,7 +206,7 @@ def refund_json(refund: Refund | None) -> dict | None:
         return None
     cols = ("request_id", "paid_inr", "supplier_charges_inr", "pyt_fee_inr", "calculated_refund_inr",
             "calculated_credit_note_inr", "settlement_mode", "final_amount_inr", "override_reason",
-            "note", "settlement_status", "settlement_ref", "settled_by", "settled_at", "created_at")
+            "settlement_status", "settlement_ref", "settled_by", "settled_at", "created_at")
     return to_json({c: getattr(refund, c) for c in cols})
 
 
@@ -268,19 +268,18 @@ def close_if_done(session: Session, refund: Refund, customer: str) -> None:
         refund.settlement_status, refund.settled_by, refund.settled_at = "settled", config.USER, datetime.now(ZoneInfo(IST))
 
 
-def decide(session: Session, request_id: str, mode: str, final: Decimal, reason: str | None,
-           note: str | None = None) -> dict:
+def decide(session: Session, request_id: str, mode: str, final: Decimal, reason: str | None) -> dict:
     req = get_request(session, request_id, lock=True)
     if req.status != "open":
         raise Refused(409, f"{request_id} is {req.status}; only open requests can be decided.")
-    reason, note = (reason or "").strip() or None, (note or "").strip() or None
+    reason = (reason or "").strip() or None
     breakdown = calculate(session, req)
     check_decision(breakdown, mode, final, reason)
     t = {k: Decimal(v) for k, v in breakdown["totals"].items() if k != "pyt_fee_working"}
     refund = Refund(request_id=req.request_id, booking_id=req.booking_id, paid_inr=t["paid"],
                     supplier_charges_inr=t["supplier_charges"], pyt_fee_inr=t["pyt_fee"],
                     calculated_refund_inr=t["refund"], calculated_credit_note_inr=t["credit_note_option"],
-                    settlement_mode=mode, final_amount_inr=final, override_reason=reason, note=note, breakdown=breakdown,
+                    settlement_mode=mode, final_amount_inr=final, override_reason=reason, breakdown=breakdown,
                     settlement_status="pending")
     session.add(refund)
     req.status = "decided"
@@ -289,27 +288,25 @@ def decide(session: Session, request_id: str, mode: str, final: Decimal, reason:
         c.is_active = False
     audit(session, "request", req.request_id, "decided", {"status": "open"},
           {"status": "decided", "settlement_mode": mode, "final_amount_inr": plain(final),
-           "calculated_inr": plain(t["credit_note_option"] if mode == "credit_note" else t["refund"]), "note": note},
-          reason)
+           "calculated_inr": plain(t["credit_note_option"] if mode == "credit_note" else t["refund"])}, reason)
     close_if_done(session, refund, req.booking.customer)
     commit(session)
     return refund_json(refund)
 
 
 def update_refund(session: Session, request_id: str, changes: dict) -> dict:
-    """Mode, final amount, reason or note of a pending refund; the stored calculation never changes."""
+    """Mode, final amount or reason of a pending refund; the stored calculation never changes."""
     req = get_request(session, request_id, lock=True)
     refund = session.get(Refund, request_id)
     if refund is None:
         raise Refused(404, f"No refund for {request_id}.")
     if refund.settlement_status == "settled":
         raise Refused(409, f"The refund for {request_id} is settled and can no longer be changed.")
-    fields = ("settlement_mode", "final_amount_inr", "override_reason", "note")
+    fields = ("settlement_mode", "final_amount_inr", "override_reason")
     before = {k: getattr(refund, k) for k in fields}
     after = before | {k: v for k, v in changes.items() if k in fields and v is not None}
     after["final_amount_inr"] = Decimal(after["final_amount_inr"])
-    for k in ("override_reason", "note"):
-        after[k] = (after[k] or "").strip() or None
+    after["override_reason"] = (after["override_reason"] or "").strip() or None
     check_decision(refund.breakdown, after["settlement_mode"], after["final_amount_inr"], after["override_reason"])
     diff = [k for k in fields if after[k] != before[k]]
     if not diff:

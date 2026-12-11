@@ -99,7 +99,6 @@ export interface Refund {
   settlement_mode: string
   final_amount_inr: Money
   override_reason: string | null
-  note: string | null
   settlement_status: 'pending' | 'settled'
   settlement_ref: string | null
   settled_by: string | null

@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from .. import config, service
@@ -47,20 +47,17 @@ class Decision(BaseModel):
     settlement_mode: str
     final_amount_inr: Decimal
     override_reason: str | None = None
-    note: str | None = Field(None, max_length=2000)
 
 
 class RefundChange(BaseModel):
     settlement_mode: str | None = None
     final_amount_inr: Decimal | None = None
     override_reason: str | None = None
-    note: str | None = Field(None, max_length=2000)
 
 
 @router.post("/requests/{request_id}/decide")
 def decide(request_id: str, body: Decision, session: Session = Depends(get_session)):
-    return service.decide(session, request_id, body.settlement_mode, body.final_amount_inr, body.override_reason,
-                          body.note)
+    return service.decide(session, request_id, body.settlement_mode, body.final_amount_inr, body.override_reason)
 
 
 @router.patch("/refunds/{request_id}")

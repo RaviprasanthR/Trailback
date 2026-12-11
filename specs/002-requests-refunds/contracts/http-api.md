@@ -8,8 +8,8 @@ Base path `/api`. JSON; money as strings of whole rupees (`"755783"`, `"-690"`),
 | `GET /requests.csv` | Export (FR-006) | `text/csv`, same columns, flags joined by `;` |
 | `GET /requests/{id}` | Request screen | `{request, booking:{facts, payments}, status, duplicate_of, calculation: breakdown \| null, decided: bool, refund \| null, flags, audit:[events]}` — `calculation` is live while open, stored once decided, null for a duplicate |
 | `PATCH /requests/{id}/note` | Edit the case note | `{note}` (≤ 2000 chars; blank clears it) → updated request; audited; 409 once decided |
-| `POST /requests/{id}/decide` | Decide (FR-013–017) | `{settlement_mode, final_amount_inr, override_reason?, note?}` → refund; 409 if not open |
-| `PATCH /refunds/{id}` | Change pending refund (FR-016) | `{settlement_mode?, final_amount_inr?, override_reason?, note?}` → refund; 409 if settled |
+| `POST /requests/{id}/decide` | Decide (FR-013–017) | `{settlement_mode, final_amount_inr, override_reason?}` → refund; 409 if not open |
+| `PATCH /refunds/{id}` | Change pending refund (FR-016) | `{settlement_mode?, final_amount_inr?, override_reason?}` → refund; 409 if settled |
 | `POST /refunds/{id}/settle` | Mark settled (FR-019) | `{settlement_ref}` → refund; 400 for credit note or blank ref; 409 if settled |
 | `GET /refunds?tab=to_pay\|to_collect\|credit_notes\|settled` | Queue (FR-018) | `{count, total, rows:[{request_id, customer, mode, amount, days_since_decided, expires_on?, settlement_ref?}]}` |
 | `GET /config` | User name for the header | `{user}` |

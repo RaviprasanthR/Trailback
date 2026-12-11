@@ -117,19 +117,8 @@ def test_malformed_amount_is_a_plain_400(client):
     assert res.status_code == 400 and res.json()["detail"].startswith("Invalid input")
 
 
-def test_decision_keeps_an_optional_note(client, session):
+def test_optional_reason_is_kept_when_the_amount_is_unchanged(client, session):
     res = client.post("/api/requests/CR-9010/decide", json={"settlement_mode": "upi", "final_amount_inr": "9099",
-                                                             "note": "  Customer called from the hospital.  "})
-    assert res.status_code == 200 and res.json()["note"] == "Customer called from the hospital."
-    assert session.get(Refund, "CR-9010").note == "Customer called from the hospital."
-    assert client.get("/api/requests/CR-9010").json()["refund"]["note"] == "Customer called from the hospital."
-
-
-def test_note_can_change_while_pending_and_is_audited(client, session):
-    assert decide(client, "CR-9010", "upi", "9099").status_code == 200
-    res = client.patch("/api/refunds/CR-9010", json={"note": "Asked for UPI on the call"})
-    assert res.status_code == 200 and res.json()["note"] == "Asked for UPI on the call"
-    event = session.scalars(select(AuditEvent).where(AuditEvent.entity_id == "CR-9010",
-                                                     AuditEvent.action == "changed")).one()
-    assert (event.before, event.after) == ({"note": None}, {"note": "Asked for UPI on the call"})
-    assert client.patch("/api/refunds/CR-9010", json={"note": "   "}).json()["note"] is None
+                                                             "override_reason": "  Customer asked for UPI on the call.  "})
+    assert res.status_code == 200 and res.json()["override_reason"] == "Customer asked for UPI on the call."
+    assert "note" not in res.json()

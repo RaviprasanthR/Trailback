@@ -159,7 +159,6 @@ class Refund(Base):
     settlement_mode: Mapped[str]
     final_amount_inr: Mapped[Decimal] = mapped_column(Money)  # negative = customer owes
     override_reason: Mapped[str | None] = mapped_column(Text)
-    note: Mapped[str | None] = mapped_column(Text)  # the agent's optional note on the decision
     breakdown: Mapped[dict] = mapped_column(JSONB)
     settlement_status: Mapped[str] = mapped_column(server_default="pending")
     settlement_ref: Mapped[str | None]

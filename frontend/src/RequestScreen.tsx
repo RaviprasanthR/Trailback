@@ -232,7 +232,6 @@ function MoneyPanel({ data, calc }: { data: RequestDetail; calc: Calculation }) 
             <dt>Settlement</dt><dd>{data.refund.settlement_mode.replace('_', ' ')}</dd>
             <dt>Final amount</dt><dd>{rupees(data.refund.final_amount_inr)}</dd>
             {data.refund.override_reason && <><dt>Reason</dt><dd>{data.refund.override_reason}</dd></>}
-            {data.refund.note && <><dt>Note</dt><dd>{data.refund.note}</dd></>}
             <dt>Status</dt><dd>{data.refund.settlement_status}
               {data.refund.settlement_ref && ` (ref ${data.refund.settlement_ref})`}</dd>
           </dl>
@@ -255,7 +254,6 @@ function DecisionForm({ data, calc, onSaved }: { data: RequestDetail; calc: Calc
   const [mode, setMode] = useState(refund?.settlement_mode ?? 'bank_transfer')
   const [final, setFinal] = useState(refund ? String(Number(refund.final_amount_inr)) : t.refund)
   const [reason, setReason] = useState(refund?.override_reason ?? '')
-  const [note, setNote] = useState(refund?.note ?? '')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -272,8 +270,7 @@ function DecisionForm({ data, calc, onSaved }: { data: RequestDetail; calc: Calc
     e.preventDefault()
     setSaving(true)
     setError('')
-    const body = JSON.stringify({ settlement_mode: mode, final_amount_inr: final, override_reason: needsReason ? reason : null,
-      note })
+    const body = JSON.stringify({ settlement_mode: mode, final_amount_inr: final, override_reason: reason.trim() || null })
     try {
       if (refund) await api(`/refunds/${data.request.request_id}`, { method: 'PATCH', body })
       else await api(`/requests/${data.request.request_id}/decide`, { method: 'POST', body })
@@ -300,17 +297,11 @@ function DecisionForm({ data, calc, onSaved }: { data: RequestDetail; calc: Calc
         Final amount (₹, negative = customer owes)
         <input type="number" step="0.01" required value={final} onChange={(e) => setFinal(e.target.value)} />
       </label>
-      {needsReason && (
-        <label>
-          Reason <strong>(required: {calc.incomplete ? 'calculation incomplete' : 'amount changed'})</strong>
-          <textarea rows={2} required value={reason} onChange={(e) => setReason(e.target.value)}
-                    placeholder="e.g. Patong waived the hotel charge after call, ref 4471" />
-        </label>
-      )}
       <label>
-        Note <span className="muted">(optional)</span>
-        <textarea rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)}
-                  placeholder="Anything else about this case, e.g. what the customer said on the call" />
+        Reason {needsReason ? <strong>(required: {calc.incomplete ? 'calculation incomplete' : 'amount changed'})</strong>
+          : <span className="muted">(optional)</span>}
+        <textarea rows={2} required={needsReason} value={reason} onChange={(e) => setReason(e.target.value)}
+                  placeholder="e.g. Patong waived the hotel charge after call, ref 4471" />
       </label>
       {creditNoteBlocked && <p className="error">A credit note needs a final amount above zero.</p>}
       {error && <p className="error" role="alert">{error}</p>}
