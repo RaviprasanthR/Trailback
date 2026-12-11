@@ -152,7 +152,20 @@ def draft_rows(session: Session, p: SupplierPolicy, extractor) -> None:
         audit(session, "policy", str(p.id), "extracted", None,
               {"outcome": "skipped", "error": "LLM not configured: enter the rows by hand."})
         return
-    raise NotImplementedError  # T014
+    from .extract import ExtractionFailed, cost_usd
+    supplier = get_supplier(session, p.supplier_id)
+    is_pyt = p.supplier_id == PYT
+    call = {"model": extractor.model, "prompt_version": extractor.prompt_version(is_pyt)}
+    try:
+        unit, rows, usage, attempts = extractor.extract(p.source_text, supplier.service_type,
+                                                        supplier.contract_currency, is_pyt)
+        replace_rows(session, p, unit, clean_rows(p, unit, rows))
+        outcome = {"outcome": "ok", "rows": len(rows)}
+    except (ExtractionFailed, Refused) as e:  # an empty draft to fill by hand (FR-008)
+        usage, attempts = getattr(e, "usage", {"input_tokens": 0, "output_tokens": 0}), getattr(e, "attempts", 1)
+        outcome = {"outcome": "failed", "error": getattr(e, "reason", None) or getattr(e, "message", str(e))}
+    audit(session, "policy", str(p.id), "extracted", None,
+          to_json({**outcome, **call, "attempts": attempts, **usage, "cost_usd": cost_usd(extractor.model, usage)}))
 
 
 def copy_version(session: Session, policy_id: int) -> dict:

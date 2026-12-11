@@ -37,7 +37,8 @@ def session(db_engine):
 
 
 @pytest.fixture
-def client(session):
+def client(session, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "STORAGE_DIR", str(tmp_path))  # uploads stay out of the real storage dir
     from app.extract import get_extractor
     from app.main import app
     app.dependency_overrides[get_session] = lambda: session
