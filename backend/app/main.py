@@ -87,3 +87,12 @@ def refunds(tab: str = "to_pay", session: Session = Depends(get_session)):
 @app.post("/api/refunds/{request_id}/settle")
 def settle(request_id: str, body: Settlement, session: Session = Depends(get_session)):
     return service.settle(session, request_id, body.settlement_ref)
+
+
+class Category(BaseModel):
+    reason_category: str
+
+
+@app.patch("/api/requests/{request_id}/category")
+def change_category(request_id: str, body: Category, session: Session = Depends(get_session)):
+    return service.set_category(session, request_id, body.reason_category)

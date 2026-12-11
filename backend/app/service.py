@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from engine import price_request
-from engine.pricing import describe_rule
+from engine.pricing import describe_rule, inr
 from engine.timing import IST, IST_TYPES
 from engine.types import Booking as EBooking, Flag, Item, Policy, Request, Rule
 
@@ -181,13 +181,95 @@ def list_flags(req: CancellationRequest, calc: dict | None) -> list[str]:
     if req.status == "duplicate":
         return ["duplicate"]
     codes = {f["code"] for f in calc["flags"]}
-    return [c for c in LIST_FLAGS if c in codes] + (["incomplete"] if calc["incomplete"] else [])
+    return ([c for c in LIST_FLAGS if c in codes] + (["incomplete"] if calc["incomplete"] else [])
+            + (["possible_genuine"] if category_of(req) in GENUINE else []))
 
 
 def duplicate_of(session: Session, req: CancellationRequest) -> str | None:
     event = session.scalar(select(AuditEvent).where(AuditEvent.entity_id == req.request_id,
                                                     AuditEvent.action == "marked_duplicate"))
     return event.after["duplicate_of"] if event else None
+
+
+# ---- genuine cases and the customer explanation ----
+
+# research 10: first match wins, so the order matters ("death in the family" is bereavement, "father hospitalised" medical)
+CATEGORIES = {
+    "medical": ("hospital", "surgery", "doctor", "illness", "injury", "medical", "health", "bed rest", "not feeling well", "sick"),
+    "bereavement": ("passed away", "death", "funeral", "died"),
+    "work": ("work", "office", "project", "client", "leave"),
+    "family_event": ("wedding", "family", "mother", "father"),
+    "better_deal": ("cheaper", "better price", "better deal", "another agency", "elsewhere"),
+}
+OTHERWISE = "change_of_plans"
+GENUINE = ("medical", "bereavement", "family_event")
+
+
+def categorise(reason: str) -> str:
+    text = reason.lower()
+    return next((c for c, words in CATEGORIES.items() if any(w in text for w in words)), OTHERWISE)
+
+
+def category_of(req: CancellationRequest) -> str:
+    return req.reason_category or categorise(req.reason)
+
+
+def set_category(session: Session, request_id: str, category: str) -> dict:
+    if category not in (*CATEGORIES, OTHERWISE):
+        raise Refused(400, f"Unknown category '{category}'.")
+    req = get_request(session, request_id, lock=True)
+    before = category_of(req)
+    if category != req.reason_category:
+        req.reason_category = category
+        audit(session, "request", request_id, "category_changed", {"reason_category": before},
+              {"reason_category": category})
+        commit(session)
+    return request_detail(session, request_id)
+
+
+def context(req: CancellationRequest, calc: dict | None) -> dict:
+    b = req.booking
+    day = req.requested_at.astimezone(ZoneInfo(IST)).date()
+    return {"has_insurance": any(c.type == "insurance" for c in b.components),
+            "non_refundable_inr": calc["totals"]["supplier_charges"] if calc else None,
+            "mid_trip": b.departure_date <= day <= b.return_date}
+
+
+def explain(calc: dict | None) -> str | None:
+    """Customer reply built from the calculation (FR-012): its amounts are the money panel's."""
+    if calc is None:
+        return None
+    m = lambda key: inr(Decimal(calc["totals"][key]))
+    out = []
+    for l in calc["lines"]:
+        if l["status"] == "cancel":
+            if l["blocked_reason"]:
+                out.append(f"- {l['description']}: the supplier's charge is still being confirmed.")
+            elif l["note"]:
+                out.append(f"- {l['description']}: the supplier has no cancellation terms on file, so it is "
+                           f"non-refundable ({inr(Decimal(l['charge_inr']))}).")
+            else:
+                charge = Decimal(l["charge_inr"])
+                what = f"there is a charge of {inr(charge)}" if charge else "there is no charge"
+                out.append(f"- {l['description']}: cancelled {l['lead_text'].split(' (')[0]}; under the supplier's "
+                           f"terms (\"{l['source_quote']}\") {what}.")
+        elif l["status"] in ("used", "instay"):
+            out.append(f"- {l['description']}: already used, so it cannot be refunded.")
+    t = calc["totals"]
+    lines = ["Here is how your cancellation works out:", *out, "",
+             f"You paid {m('paid')}. The parts of the trip kept or already used come to {m('kept')}, the suppliers' "
+             f"cancellation charges to {m('supplier_charges')}, and PickYourTrail's cancellation fee to {m('pyt_fee')}."]
+    if Decimal(t["refund"]) > 0:
+        lines.append(f"Your refund is {m('refund')}.")
+    else:
+        lines.append(f"The charges are more than what was paid for the cancelled parts, so a balance of "
+                     f"{m('balance_due')} is due.")
+    if Decimal(t["credit_note_option"]) > 0:
+        lines.append(f"Alternatively, you can take a credit note of {m('credit_note_option')} (no PickYourTrail fee), "
+                     "valid for 12 months.")
+    if calc["incomplete"]:
+        lines.append("Some supplier charges are still being confirmed, so these amounts may change.")
+    return "\n".join(lines)
 
 
 # ---- what the screens show ----
@@ -374,6 +456,9 @@ def commit(session: Session) -> None:
 
 def request_detail(session: Session, request_id: str) -> dict:
     req = get_request(session, request_id)
+    if req.reason_category is None:  # saved on first view (FR-011); later edits are audited
+        req.reason_category = categorise(req.reason)
+        commit(session)
     calc = breakdown_of(session, req)
     b = req.booking
     refund = session.get(Refund, req.request_id)
@@ -389,6 +474,7 @@ def request_detail(session: Session, request_id: str) -> dict:
                                  for p in b.payments]},
         "status": req.status, "duplicate_of": duplicate_of(session, req), "calculation": calc,
         "decided": refund is not None, "refund": refund_json(refund), "flags": list_flags(req, calc),
+        "reason_category": req.reason_category, "context": context(req, calc), "explanation": explain(calc),
         "audit": [{"entity": e.entity, "entity_id": e.entity_id, "action": e.action, "before": e.before,
                    "after": e.after, "reason": e.reason, "actor": e.actor, "at": e.at} for e in events],
     })
