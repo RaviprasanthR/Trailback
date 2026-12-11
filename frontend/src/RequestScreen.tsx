@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { api, FLAG_LABELS, type Calculation, type Line, type RequestDetail } from './api'
+import { api, CATEGORIES, FLAG_LABELS, type Calculation, type Line, type RequestDetail } from './api'
 import { lead, rupees, when } from './format'
 
 const STATUS_TEXT: Record<Line['status'], string> = {
@@ -55,6 +55,11 @@ export default function RequestScreen() {
           <Items calc={calc} />
           <h2>Money</h2>
           <MoneyPanel data={data} calc={calc} />
+          <h2>Genuine case and customer reply</h2>
+          <div className="cards">
+            <GenuineCase data={data} onSaved={setData} />
+            <Explanation text={data.explanation ?? ''} />
+          </div>
           {(data.status === 'open' || data.refund?.settlement_status === 'pending') && (
             <>
               <h2>{data.status === 'open' ? 'Decide' : 'Change the pending refund'}</h2>
@@ -308,6 +313,54 @@ function DecisionForm({ data, calc, onSaved }: { data: RequestDetail; calc: Calc
         {saving ? 'Saving…' : refund ? 'Save change' : `Decide: ${rupees(final)} by ${mode.replace('_', ' ')}`}
       </button>
     </form>
+  )
+}
+
+/** The tool never decides goodwill: it shows the category and context; the agent changes the amount with a reason. */
+function GenuineCase({ data, onSaved }: { data: RequestDetail; onSaved: (d: RequestDetail) => void }) {
+  const [error, setError] = useState('')
+  const c = data.context
+  async function change(category: string) {
+    setError('')
+    try {
+      onSaved(await api<RequestDetail>(`/requests/${data.request.request_id}/category`,
+        { method: 'PATCH', body: JSON.stringify({ reason_category: category }) }))
+    } catch (err) {
+      setError((err as Error).message)
+    }
+  }
+  return (
+    <div className="card">
+      <h3>Genuine case</h3>
+      <dl>
+        <dt><label htmlFor="category">Reason category</label></dt>
+        <dd>
+          <select id="category" value={data.reason_category ?? ''} onChange={(e) => change(e.target.value)}>
+            {Object.entries(CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </dd>
+        <dt>Travel insurance</dt><dd>{c.has_insurance ? 'yes, on this booking' : 'no'}</dd>
+        <dt>Non-refundable</dt><dd>{rupees(c.non_refundable_inr)}</dd>
+        <dt>Mid-trip</dt><dd>{c.mid_trip ? 'yes, the trip had started' : 'no'}</dd>
+      </dl>
+      {error && <p className="error" role="alert">{error}</p>}
+      <p className="muted">Goodwill is your call: change the final amount with a reason.</p>
+    </div>
+  )
+}
+
+function Explanation({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false)
+  async function copy() {
+    await navigator.clipboard.writeText(text)
+    setCopied(true)
+  }
+  return (
+    <div className="card explanation">
+      <div className="title-row"><h3>Customer explanation</h3>
+        <button type="button" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button></div>
+      <pre>{text}</pre>
+    </div>
   )
 }
 

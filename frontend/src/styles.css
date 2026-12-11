@@ -98,3 +98,7 @@ blockquote { margin: 10px 0 0; padding-left: 10px; border-left: 3px solid var(--
 .tabs button.active { border-bottom-color: var(--text); font-weight: 600; }
 .settle { display: flex; gap: 6px; align-items: center; }
 .settle input { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; width: 180px; }
+
+.explanation { flex: 2 1 480px; }
+.explanation pre { white-space: pre-wrap; font: inherit; margin: 0; }
+select { font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }

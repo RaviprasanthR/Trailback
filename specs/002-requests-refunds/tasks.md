@@ -50,7 +50,7 @@
 
 - [X] T024 [US4] Tests in `backend/tests/api/test_requests.py`: keyword categories on the sample reasons (one per category present in the data), `possible_genuine` flag, PATCH category audited, context (insurance on booking, non-refundable amount, mid-trip), explanation amounts equal the totals
 - [X] T025 [US4] `backend/app/service.py` `categorise()`, `explain()`, context; `backend/app/main.py` `PATCH /api/requests/{id}/category`; category saved on first view — makes T024 pass
-- [ ] T026 [US4] `frontend/src/RequestScreen.tsx`: genuine-case panel (editable category, context) and the customer explanation with a copy button
+- [X] T026 [US4] `frontend/src/RequestScreen.tsx`: genuine-case panel (editable category, context) and the customer explanation with a copy button
 
 ## Phase 7: Polish
 
