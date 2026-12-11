@@ -31,7 +31,7 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 | 002 | Requests, refunds, credit notes (API, DB, seed, UI) | `002-requests-refunds` | merged (PR #2): 187 backend + 6 frontend tests |
 | 003 | Supplier and PYT policies (upload, LLM rows, review, approve) | `003-supplier-policies` (from main) | merged (PR #3) |
 
-## Status (2026-12-11)
+## Status (2026-12-12)
 
 - 001 done: `backend/engine/` (types, timing, pricing, checks), `backend/seed/policies.json` (30 suppliers + PYT fee rows, active v1), `backend/tests/` (124 tests; loaders in `tests/conftest.py` read `data/` and the seed). All tasks T001–T024 marked done.
 - Run: `cd backend && .venv/Scripts/python -m pytest -q` (venv: `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`).
@@ -40,11 +40,11 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 - API layout: `app/main.py` holds the login and error handlers only; endpoints are routers in `app/routes/` (`requests.py`: requests and refunds; `policies.py`: suppliers and policy versions).
 - Schema changes: no migrations (create_all only). An existing DB needs `ALTER TABLE` or a reset; the dev DB was altered that way (requests lost `reason_category` and `case_note`).
 - Gotchas: saving rows deletes the old ones first (flush) because of the (policy, seq) unique key; the chrome-devtools `fill` on a multi-line textarea doesn't fire React's onChange (use a native setter + input event).
+- `refactor` merged (PR #9), one branch for all follow-up changes:
+   - requests: the nine code-review fixes; list search, filters and sorting (`frontend/src/requestFilter.ts`, kept in the URL); customer reply text, reason category, genuine-case panel, `possible_genuine` flag and the flag bar removed; the screen reads Timeline → Items → Calculation → Decision (one Reason box: optional, required when the amount differs or the calculation is incomplete) → Audit; engine notes (after departure, mid-stay, fee on non-refundable, neighbouring FX rate) listed under the Calculation.
+   - policies: no quote highlight on the review screen; a generic "could not extract" warning only (model, prompt and error stay in the audit); rows read back as plain sentences with full ranges ("Cancelled more than 72 hours before check-in: 0% charge"), inputs say "more than" or "from" (with "including exactly this time"); the last row must still reach the start; one "Policies" menu with Suppliers and PYT tabs (`/policies/suppliers`, `/policies/pyt`); "Add supplier" removed (suppliers come from the booking system); supplier prompt v3 (non-refundable = one 100% row, no flag; eval trap added, 1 run of gpt-6-luna passes).
 
 ## Next
 
-1. Merge `refactor` (one branch for all follow-up changes):
-   - requests: the nine code-review fixes; list search, filters and sorting (`frontend/src/requestFilter.ts`, kept in the URL); customer reply text, reason category, genuine-case panel, `possible_genuine` flag and the flag bar removed; the screen reads Timeline → Items → Calculation → Decision (one Reason box: optional, required when the amount differs or the calculation is incomplete) → Audit; engine notes (after departure, mid-stay, fee on non-refundable, neighbouring FX rate) listed under the Calculation.
-   - policies: no quote highlight on the review screen; a generic "could not extract" warning only (model, prompt and error stay in the audit); rows read back as plain sentences with full ranges ("Cancelled more than 72 hours before check-in: 0% charge"), inputs say "more than" or "from" (with "including exactly this time"); the last row must still reach the start; one "Policies" menu with Suppliers and PYT tabs (`/policies/suppliers`, `/policies/pyt`); "Add supplier" removed (suppliers come from the booking system); supplier prompt v3 (non-refundable = one 100% row, no flag; eval trap added, 1 run of gpt-6-luna passes).
-2. The full README, only when the user says so.
-- Local run: Postgres via `docker compose up -d db` (port **55432**); port 8000 is taken here, so `uvicorn app.main:app --port 8010` (no `--reload`: it misses changes on this drive) and `API_URL=http://localhost:8010 npx vite`.
+1. The full README, only when the user says so.
+- Local run: Postgres via `docker compose up -d db` (port **55432**); port 8000 is taken here, so `uvicorn app.main:app --port 8010` (no `--reload`: it misses changes on this drive) and `API_URL=http://localhost:8010 npx vite` (Vite also misses file changes here: restart it after a frontend change).
