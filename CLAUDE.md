@@ -29,7 +29,7 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 |---|---|---|---|
 | 001 | Refund engine (pure Python) | `001-refund-engine` | merged (PR #1) |
 | 002 | Requests, refunds, credit notes (API, DB, seed, UI) | `002-requests-refunds` | merged (PR #2): 187 backend + 6 frontend tests |
-| 003 | Supplier and PYT policies (upload, LLM rows, review, approve) | `003-supplier-policies` (from main) | PR #3 open: 221 backend + 9 frontend tests |
+| 003 | Supplier and PYT policies (upload, LLM rows, review, approve) | `003-supplier-policies` (from main) | merged (PR #3) |
 
 ## Status (2026-12-11)
 
@@ -41,6 +41,7 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 
 ## Next
 
-1. Merge PR #3 (003). The eval (`python -m eval.run_eval`) has not been run: it needs `OPENAI_API_KEY`; run it once with a key to confirm the pinned model.
-2. Then the full README.
+1. Merge the follow-ups: `fix-category-lock` (category locked once decided), `env-file` (settings from `backend/.env` via python-dotenv; no default model; LLM cost dropped), `basic-auth` (HTTP Basic on every /api call, `TRAILBACK_USER`/`TRAILBACK_PASSWORD`; built on `env-file`).
+2. The user runs the eval (`python -m eval.run_eval --model <m>`) and picks `OPENAI_MODEL`.
+3. The full README, only when the user says so.
 - Local run: Postgres via `docker compose up -d db` (port **55432**); port 8000 is taken here, so `uvicorn app.main:app --port 8010` (no `--reload`: it misses changes on this drive) and `API_URL=http://localhost:8010 npx vite`.
