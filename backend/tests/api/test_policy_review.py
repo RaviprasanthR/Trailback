@@ -47,7 +47,7 @@ def test_manual_draft_approved_prices_the_kayak(client, session):
 
     saved = save(client, draft["id"], KAYAK_ROWS).json()
     assert saved["checks"]["ok"] and [r["seq"] for r in saved["rows"]] == [1, 2]
-    assert all(r["quote_found"] for r in saved["rows"]) and saved["rows"][1]["label"].endswith("100% charge")
+    assert all(r["quote_found"] for r in saved["rows"]) and saved["rows"][1]["label"].endswith("full charge (100%)")
 
     approved = client.post(f"/api/policies/{draft['id']}/approve").json()
     assert approved["status"] == "active" and approved["approved_by"] == "agent"
@@ -182,6 +182,19 @@ def test_labels_read_each_row_as_a_range(client):
     draft = new_draft(client, text=KAYAK_TEXT + "\nWithin 2 hours: 100% charge.")
     middle = {**KAYAK_ROWS[1], "cutoff": 7200, "charge_percent": 50}
     labels = [r["label"] for r in save(client, draft["id"], [KAYAK_ROWS[0], middle, KAYAK_ROWS[1]]).json()["rows"]]
-    assert labels == ["row 1: more than 24 h before → 0% charge",
-                      "row 2: 2 h or more and 24 h or less before → 50% charge",
-                      "row 3: less than 2 h before, up to the start → 100% charge"]
+    assert labels == ["Cancelled more than 24 hours before the start: free",
+                      "Cancelled between 2 hours (included) and 24 hours (included) before the start: 50% charge",
+                      "Cancelled less than 2 hours before the start: full charge (100%)"]
+
+
+def test_label_wording():
+    from decimal import Decimal
+    from app.policies import label
+    from engine.types import Rule
+    first = Rule(1, 3, True, "percent", Decimal(0))
+    assert label(first, "calendar_days", None, "hotel") == "Cancelled 3 calendar days or more before check-in: free"
+    last = Rule(2, 0, True, "fixed", fee_amount=Decimal(50), fee_currency="EUR", fee_unit="per_passenger")
+    assert label(last, "calendar_days", first, "hotel") == "Cancelled less than 3 calendar days before check-in: EUR 50 per passenger"
+    only = Rule(1, 0, True, "unknown")
+    assert label(only, "seconds", None, "flight") == "Cancelled any time before departure: charge not set"
+    assert label(Rule(2, 50000, False, "percent", Decimal(5)), "inr") == "5% fee on the part of the value above ₹50,000"

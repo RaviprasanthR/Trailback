@@ -9,7 +9,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from engine import check_policy
-from engine.pricing import describe_rule, inr, num
+from engine.pricing import inr, num
 
 from . import config
 from .models import AuditEvent, Component, FxRate, PolicyRule, Supplier, SupplierPolicy
@@ -66,29 +66,43 @@ def run_checks(session: Session, p: SupplierPolicy):
     return check_policy(to_policy(p), p.source_text, currency, fx)
 
 
+START = {"hotel": "check-in", "flight": "departure"}
+
+
 def span(cutoff: int, unit: str) -> str:
-    return f"{cutoff} calendar day(s)" if unit == "calendar_days" else f"{num(Decimal(cutoff) / 3600)} h"
+    if unit == "calendar_days":
+        return f"{cutoff} calendar day{'s' if cutoff != 1 else ''}"
+    h = Decimal(cutoff) / 3600
+    return f"{num(h)} hour{'s' if h != 1 else ''}"
 
 
-def label(rule, unit: str, prev=None) -> str:
-    """The row as a sentence; supplier rows give the full range, the upper end taken from the row above."""
-    if unit == "inr":
-        charge = f"{num(rule.charge_percent)}%" if rule.charge_type == "percent" else "charge not set"
-        return f"row {rule.seq}: on the part above {inr(Decimal(rule.cutoff))} → {charge}"
-    lower = None if rule.cutoff == 0 else (
-        f"{span(rule.cutoff, unit)} or more" if rule.includes_cutoff else f"more than {span(rule.cutoff, unit)}")
-    upper = None if prev is None else (
-        f"less than {span(prev.cutoff, unit)}" if prev.includes_cutoff else f"{span(prev.cutoff, unit)} or less")
-    when = (f"{lower} and {upper} before" if lower and upper else f"{lower} before" if lower
-            else f"{upper} before, up to the start" if upper else "any time up to the start")
+def label(rule, unit: str, prev=None, service_type: str = "") -> str:
+    """The row as a plain sentence; supplier rows give the full range, the upper end taken from the row above."""
     if rule.charge_type == "unknown":
         charge = "charge not set"
+    elif rule.charge_type == "percent" and rule.charge_percent is not None:
+        p = rule.charge_percent
+        charge = "free" if p == 0 else "full charge (100%)" if p == 100 else f"{num(p)}% charge"
+    elif rule.fee_amount and rule.fee_currency and rule.fee_unit:
+        charge = f"{rule.fee_currency} {num(rule.fee_amount)} {rule.fee_unit.replace('_', ' ')}"
+    else:  # the checks say what is missing
+        charge = "charge incomplete"
+    if unit == "inr":
+        fee = f"{num(rule.charge_percent)}% fee" if rule.charge_type == "percent" and rule.charge_percent is not None else charge
+        return f"{fee} on the part of the value above {inr(Decimal(rule.cutoff))}"
+    start = START.get(service_type, "the start")
+    lo = None if rule.cutoff == 0 else span(rule.cutoff, unit)
+    hi = None if prev is None else span(prev.cutoff, unit)
+    if lo and hi:
+        when = (f"between {lo} ({'included' if rule.includes_cutoff else 'not included'}) and "
+                f"{hi} ({'not included' if prev.includes_cutoff else 'included'}) before {start}")
+    elif lo:
+        when = f"{lo} or more before {start}" if rule.includes_cutoff else f"more than {lo} before {start}"
+    elif hi:
+        when = f"less than {hi} before {start}" if prev.includes_cutoff else f"{hi} or less before {start}"
     else:
-        try:
-            charge = describe_rule(rule, unit).rsplit(" → ", 1)[1]
-        except (AttributeError, TypeError):  # fixed fee missing amount, currency or unit: the checks say which
-            charge = "charge incomplete"
-    return f"row {rule.seq}: {when} → {charge}"
+        when = f"any time before {start}"
+    return f"Cancelled {when}: {charge}"
 
 
 def detail(session: Session, p: SupplierPolicy) -> dict:
@@ -101,7 +115,8 @@ def detail(session: Session, p: SupplierPolicy) -> dict:
     extraction = next((e.after for e in reversed(events) if e.action == "extracted"), None)
     rows = rows_json(p)
     for row in rows:
-        row["label"] = label(engine_rules[row["seq"]], p.cutoff_unit, engine_rules.get(row["seq"] - 1))
+        row["label"] = label(engine_rules[row["seq"]], p.cutoff_unit, engine_rules.get(row["seq"] - 1),
+                             supplier.service_type)
         row["quote_found"] = bool(norm(row["source_quote"])) and norm(row["source_quote"]) in text
     return to_json({
         "id": p.id, "supplier": {"supplier_id": supplier.supplier_id, "name": supplier.name,
