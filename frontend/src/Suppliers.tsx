@@ -11,7 +11,7 @@ interface SupplierRow {
 export interface Version {
   id: number; version_no: number; status: PolicyDetail['status']; source_filename: string | null
   created_by: string; created_at: string; approved_by: string | null; approved_at: string | null
-  reviewer_note: string | null; cost_usd: string | null
+  reviewer_note: string | null
 }
 
 const TYPES = ['hotel', 'activity', 'transfer', 'flight', 'visa', 'insurance']
@@ -93,7 +93,7 @@ export function Versions({ supplierId }: { supplierId: string }) {
   if (!rows.length) return <p className="muted">No versions yet.</p>
   return (
     <table className="grid versions">
-      <thead><tr><th>Version</th><th>Status</th><th>Source</th><th>Created</th><th>Approved</th><th>Note</th><th>LLM cost</th><th /></tr></thead>
+      <thead><tr><th>Version</th><th>Status</th><th>Source</th><th>Created</th><th>Approved</th><th>Note</th><th /></tr></thead>
       <tbody>
         {rows.map((v) => (
           <tr key={v.id}>
@@ -103,7 +103,6 @@ export function Versions({ supplierId }: { supplierId: string }) {
             <td>{v.created_by} <span className="muted">{when(v.created_at)}</span></td>
             <td>{v.approved_by && <>{v.approved_by} <span className="muted">{v.approved_at && when(v.approved_at)}</span></>}</td>
             <td>{v.reviewer_note}</td>
-            <td>{v.cost_usd ? `$${v.cost_usd}` : '—'}</td>
             <td><Link to={`/policies/${v.id}`}>{v.status === 'draft' ? 'Review' : 'View'}</Link></td>
           </tr>
         ))}

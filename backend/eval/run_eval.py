@@ -7,7 +7,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from app import config
-from app.extract import ExtractionFailed, OpenAIExtractor, cost_usd
+from app.extract import ExtractionFailed, OpenAIExtractor
 from app.policies import norm
 from app.seed import policy_texts
 
@@ -65,13 +65,13 @@ def main() -> int:
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--model", default=config.OPENAI_MODEL)
     model = args.parse_args().model
-    if not config.OPENAI_API_KEY:
-        print("OPENAI_API_KEY is not set: the eval calls the real model. Set it and run again.")
+    if not (config.OPENAI_API_KEY and model):
+        print("Set OPENAI_API_KEY and OPENAI_MODEL (or pass --model): the eval calls the real model.")
         return 2
     from openai import OpenAI
     extractor = OpenAIExtractor(OpenAI(api_key=config.OPENAI_API_KEY), model)
-    results, total_cost = [], Decimal(0)
-    print(f"{'case':<28} schema rows  flags inject cost")
+    results, total_tokens = [], 0
+    print(f"{'case':<28} schema rows  flags inject tokens")
     for name, text, expected in cases():
         try:
             unit, rows, usage, _ = extractor.extract(text, expected["service_type"], expected["contract_currency"], False)
@@ -79,15 +79,15 @@ def main() -> int:
         except ExtractionFailed as e:
             usage, r = e.usage, {"schema": False, "rows": False, "flags": False,
                                  "injection": False if expected.get("injected") else None}
-        cost = cost_usd(model, usage) or Decimal(0)
-        total_cost += cost
+        tokens = usage["input_tokens"] + usage["output_tokens"]
+        total_tokens += tokens
         results.append(r)
         mark = lambda v: "-" if v is None else ("ok" if v else "FAIL")  # noqa: E731
         print(f"{name:<28} {mark(r['schema']):<6} {mark(r['rows']):<5} {mark(r['flags']):<5} "
-              f"{mark(r['injection']):<6} ${cost:.5f}")
+              f"{mark(r['injection']):<6} {tokens}")
     rates = {k: sum(1 for r in results if r[k]) / max(1, sum(1 for r in results if r[k] is not None))
              for k in ("schema", "rows", "flags", "injection")}
-    print("\n" + "  ".join(f"{k} {v:.0%}" for k, v in rates.items()) + f"  cost ${total_cost:.4f}  model {model}")
+    print("\n" + "  ".join(f"{k} {v:.0%}" for k, v in rates.items()) + f"  tokens {total_tokens}  model {model}")
     failed = [k for k, t in THRESHOLDS.items() if rates[k] < t]
     print("FAIL: " + ", ".join(f"{k} below {THRESHOLDS[k]:.0%}" for k in failed) if failed else "PASS")
     return 1 if failed else 0

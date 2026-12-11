@@ -75,7 +75,6 @@ def test_rows_drafted_and_call_recorded(client, session, use):
     assert (event["outcome"], event["model"], event["attempts"]) == ("ok", "gpt-4.1-mini", 1)
     assert event["prompt_version"] == "extract_supplier_policy.v1"
     assert (event["input_tokens"], event["output_tokens"]) == (1000, 200)
-    assert event["cost_usd"] == "0.00072"  # 1000 × 0.40/M + 200 × 1.60/M
     call = fake.calls[0]
     assert call["temperature"] == 0 and call["response_format"] is Extraction
     sent = " ".join(m["content"] for m in call["messages"])

@@ -64,11 +64,6 @@ class ExtractionFailed(Exception):
         self.reason, self.attempts, self.usage = reason, attempts, usage
 
 
-def cost_usd(model: str, usage: dict) -> Decimal | None:
-    price = config.PRICES_USD_PER_M.get(model)
-    if price is None:
-        return None
-    return (usage["input_tokens"] * Decimal(str(price[0])) + usage["output_tokens"] * Decimal(str(price[1]))) / 1_000_000
 
 
 def to_rows(answer: Extraction) -> tuple[str, list[dict]]:
@@ -120,8 +115,8 @@ class OpenAIExtractor:
 
 
 def get_extractor():
-    """FastAPI dependency: the LLM extractor, or None when no key is configured (drafts then open empty)."""
-    if not config.OPENAI_API_KEY:
+    """FastAPI dependency: the LLM extractor, or None without a key and a model (drafts then open empty)."""
+    if not (config.OPENAI_API_KEY and config.OPENAI_MODEL):
         return None
     from openai import OpenAI
     return OpenAIExtractor(OpenAI(api_key=config.OPENAI_API_KEY), config.OPENAI_MODEL)

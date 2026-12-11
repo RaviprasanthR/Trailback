@@ -47,4 +47,3 @@ def test_versions_newest_first(client):
     client.post(f"/api/policies/{v1[0]['id']}/copy")
     versions = client.get("/api/suppliers/SUP-102/policies").json()
     assert [(v["version_no"], v["status"]) for v in versions] == [(2, "draft"), (1, "active")]
-    assert "cost_usd" in versions[0]
