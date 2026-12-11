@@ -18,6 +18,7 @@ def round_rupee(x: Decimal) -> Decimal:
 
 def inr(x: Decimal) -> str:
     """Indian digit grouping: 234550 -> '2,34,550'; keeps paise when present."""
+    x = x.quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)  # first, so 0.996 carries into the rupee
     sign, x = ("-" if x < 0 else ""), abs(x)
     whole, frac = divmod(x, 1)
     s = str(int(whole))

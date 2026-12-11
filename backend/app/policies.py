@@ -116,6 +116,12 @@ def file_path(p: SupplierPolicy) -> Path:
     return Path(config.STORAGE_DIR) / "policies" / str(p.id) / (p.source_filename or "-")
 
 
+def save_file(p: SupplierPolicy, data: bytes) -> None:
+    path = file_path(p)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+
+
 def new_version(session: Session, supplier_id: str, text: str, filename: str, rules=(), unit=None,
                 copied_from=None, note=None) -> SupplierPolicy:
     get_supplier(session, supplier_id)
@@ -138,11 +144,9 @@ def create_version(session: Session, supplier_id: str, text: str, filename: str,
     if not norm(text):
         raise Refused(400, "The policy text is empty; paste the text or upload a file with readable text.")
     p = new_version(session, supplier_id, text, filename)
-    if file_bytes is not None:
-        path = file_path(p)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(file_bytes)
     draft_rows(session, p, extractor)
+    if file_bytes is not None:  # after the draft, so a failure leaves no file behind
+        save_file(p, file_bytes)
     commit(session)
     return detail(session, p)
 
@@ -175,6 +179,8 @@ def copy_version(session: Session, policy_id: int) -> dict:
         raise Refused(409, f"Only an approved version can be edited as a new version (this one is {src.status}).")
     p = new_version(session, src.supplier_id, src.source_text, src.source_filename, src.rules, src.cutoff_unit,
                     copied_from=src.id, note=src.reviewer_note)  # the note carries the rulings behind its flags
+    if file_path(src).is_file():
+        save_file(p, file_path(src).read_bytes())
     commit(session)
     return detail(session, p)
 

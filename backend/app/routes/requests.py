@@ -27,6 +27,9 @@ def list_requests(session: Session = Depends(get_session)):
 @router.get("/requests.csv")
 def export_requests(session: Session = Depends(get_session)):
     rows = service.list_requests(session)
+    if not rows:
+        return Response("", media_type="text/csv",
+                        headers={"Content-Disposition": "attachment; filename=requests.csv"})
     out = io.StringIO()
     writer = csv.DictWriter(out, fieldnames=list(rows[0]))
     writer.writeheader()

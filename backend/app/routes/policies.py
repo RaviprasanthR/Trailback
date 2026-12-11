@@ -1,5 +1,6 @@
 """Suppliers and their policy versions (specs/003-supplier-policies/contracts/http-api.md)."""
 from decimal import Decimal
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import FileResponse
@@ -36,11 +37,13 @@ def supplier_versions(supplier_id: str, session: Session = Depends(get_session))
 
 
 @router.post("/suppliers/{supplier_id}/policies")
-async def new_policy_version(supplier_id: str, file: UploadFile | None = File(None), text: str | None = Form(None),
-                             session: Session = Depends(get_session), extractor=Depends(extract.get_extractor)):
+def new_policy_version(supplier_id: str, file: UploadFile | None = File(None), text: str | None = Form(None),
+                       session: Session = Depends(get_session), extractor=Depends(extract.get_extractor)):
+    """A plain def: FastAPI runs it in a worker thread, so the LLM call doesn't stall other requests."""
     if file is not None and file.filename:
-        data = await file.read(config.MAX_UPLOAD_BYTES + 1)
-        source, filename, raw = extract.read_text(file.filename, data), file.filename, data
+        data = file.file.read(config.MAX_UPLOAD_BYTES + 1)
+        filename = Path(file.filename.replace("\\", "/")).name  # the client's name, never a path
+        source, raw = extract.read_text(filename, data), data
     else:
         source, filename, raw = text or "", "pasted.txt", None
     return policies.create_version(session, supplier_id, source, filename, raw, extractor)

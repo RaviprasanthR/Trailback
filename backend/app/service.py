@@ -264,9 +264,11 @@ def explain(calc: dict | None) -> str | None:
              f"cancellation charges to {m('supplier_charges')}, and PickYourTrail's cancellation fee to {m('pyt_fee')}."]
     if Decimal(t["refund"]) > 0:
         lines.append(f"Your refund is {m('refund')}.")
-    else:
+    elif Decimal(t["balance_due"]) > 0:
         lines.append(f"The charges are more than what was paid for the cancelled parts, so a balance of "
                      f"{m('balance_due')} is due.")
+    else:
+        lines.append("The charges come to exactly what was paid for the cancelled parts, so there is no refund.")
     if Decimal(t["credit_note_option"]) > 0:
         lines.append(f"Alternatively, you can take a credit note of {m('credit_note_option')} (no PickYourTrail fee), "
                      "valid for 12 months.")

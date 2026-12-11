@@ -18,6 +18,7 @@ export default function RequestScreen() {
 
   useEffect(() => {
     setData(null)
+    setError('')
     load()
   }, [load])
 
@@ -299,7 +300,7 @@ function DecisionForm({ data, calc, onSaved }: { data: RequestDetail; calc: Calc
       </fieldset>
       <label>
         Final amount (₹, negative = customer owes)
-        <input type="number" step="1" required value={final} onChange={(e) => setFinal(e.target.value)} />
+        <input type="number" step="0.01" required value={final} onChange={(e) => setFinal(e.target.value)} />
       </label>
       <label>
         Reason {needsReason ? <strong>(required{calc.incomplete ? ': calculation incomplete' : ': amount changed'})</strong>

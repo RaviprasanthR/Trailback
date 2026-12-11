@@ -130,3 +130,9 @@ def test_second_request_skips_inactive_items_and_reduces_paid():
     assert r.lines[0].status == "already_cancelled"
     assert r.totals.cancelled_value == Decimal(20000) and r.totals.kept == Decimal(0)
     assert r.totals.paid == Decimal(20500)
+
+
+def test_rupees_round_up_into_the_next_rupee():
+    from engine.pricing import inr
+    assert inr(Decimal("12345.9971")) == "₹12,346" and inr(Decimal("154.996")) == "₹155"
+    assert inr(Decimal("693.50")) == "₹693.50" and inr(Decimal("-0.004")) == "₹0"

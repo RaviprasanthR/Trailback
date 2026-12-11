@@ -101,3 +101,18 @@ def test_explanation_amounts_equal_the_money_panel(client, rid):
         assert inr(Decimal(t[key])) in text, key
     assert Decimal(t["credit_note_option"]) <= 0 or inr(Decimal(t["credit_note_option"])) in text
     assert inr(Decimal(t["refund"] if Decimal(t["refund"]) > 0 else t["balance_due"])) in text
+
+
+def test_csv_export_with_no_requests(client, monkeypatch):
+    from app import service
+    monkeypatch.setattr(service, "list_requests", lambda session: [])
+    res = client.get("/api/requests.csv")
+    assert res.status_code == 200 and res.text == ""
+
+
+def test_zero_refund_reply_says_no_refund_not_a_balance():
+    from app.service import explain
+    totals = {k: "0" for k in ("paid", "kept", "supplier_charges", "pyt_fee", "refund", "balance_due",
+                               "credit_note_option")}
+    text = explain({"lines": [], "totals": totals, "incomplete": False})
+    assert "there is no refund" in text and "balance" not in text
