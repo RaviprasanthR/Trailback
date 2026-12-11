@@ -50,7 +50,7 @@ def test_manual_draft_approved_prices_the_kayak(client, session):
     assert all(r["quote_found"] for r in saved["rows"]) and saved["rows"][1]["label"].endswith("100% charge")
 
     approved = client.post(f"/api/policies/{draft['id']}/approve").json()
-    assert approved["status"] == "active" and approved["approved_by"] == "Support agent"
+    assert approved["status"] == "active" and approved["approved_by"] == "agent"
     linked = session.scalars(select(Component.policy_id).where(Component.supplier_id == "SUP-299")).all()
     assert linked and set(linked) == {draft["id"]}
     calc, line = kayak_line(client)

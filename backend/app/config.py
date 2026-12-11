@@ -8,7 +8,9 @@ load_dotenv(Path(__file__).resolve().parents[1] / ".env")  # a variable set in t
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql+psycopg://trailback:trailback@localhost:55432/trailback")
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "postgresql+psycopg://trailback:trailback@localhost:55432/trailback_test")
-USER = os.environ.get("TRAILBACK_USER", "Support agent")  # the one user: actor on every event
+# the one user: HTTP Basic login for every /api route, and the actor on every event
+USER = os.environ.get("TRAILBACK_USER")
+PASSWORD = os.environ.get("TRAILBACK_PASSWORD")
 
 # policy extraction (feature 003): only policy text goes to the LLM
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")  # optional: without it, drafts open empty for manual rows

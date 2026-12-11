@@ -2,10 +2,12 @@
 import csv
 import io
 from decimal import Decimal
+from secrets import compare_digest
 
-from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -13,7 +15,18 @@ from . import config, extract, policies, service
 from .db import get_session
 from .service import Refused
 
-app = FastAPI(title="Trailback")
+
+
+def require_login(cred: HTTPBasicCredentials = Depends(HTTPBasic())) -> None:
+    if not (config.USER and config.PASSWORD):
+        raise HTTPException(503, "Login is not set up: set TRAILBACK_USER and TRAILBACK_PASSWORD.")
+    # both compared, in constant time, so a wrong name and a wrong password look the same
+    name_ok = compare_digest(cred.username.encode(), config.USER.encode())
+    if not (compare_digest(cred.password.encode(), config.PASSWORD.encode()) and name_ok):
+        raise HTTPException(401, "Wrong user name or password.", headers={"WWW-Authenticate": "Basic"})
+
+
+app = FastAPI(title="Trailback", dependencies=[Depends(require_login)])
 
 
 @app.exception_handler(Refused)

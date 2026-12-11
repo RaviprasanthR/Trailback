@@ -24,7 +24,7 @@ Goals
 - PYT's fee bands are rows too, edited and versioned the same way.
 
 Non-goals (out of scope)
-- Logins, roles and approval chains. There is **one user**; their name (from config) is recorded as actor, creator and approver.
+- Logins, roles and approval chains. There is **one user**, who logs in with HTTP Basic (name and password from the environment); the name is recorded as actor, creator and approver.
 - Payouts, sending email to customers, editing bookings, managing users.
 - Reading scanned (image-only) PDFs: no OCR. Files with no readable text are rejected with a message to paste the text instead.
 

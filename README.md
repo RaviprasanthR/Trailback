@@ -25,8 +25,8 @@ cd ../frontend && npm install && npm run dev   # app on http://localhost:5173
 On macOS/Linux use `.venv/bin/` instead of `.venv/Scripts/`. If port 8000 is taken, run the API with
 `--port 8010` and start the frontend with `API_URL=http://localhost:8010 npm run dev`.
 
-Settings (environment): `DATABASE_URL`, `TEST_DATABASE_URL`, `TRAILBACK_USER` (the name recorded on every
-decision and audit event; default `Support agent`), `OPENAI_API_KEY` (optional: drafts policy rows from
+Settings (environment): `DATABASE_URL`, `TEST_DATABASE_URL`, `TRAILBACK_USER` and `TRAILBACK_PASSWORD` (required:
+the one login, asked for by the browser on every API call; the name is recorded on every decision and audit event), `OPENAI_API_KEY` (optional: drafts policy rows from
 uploaded text; without it a new version opens empty for manual entry, and pricing never needs it),
 `OPENAI_MODEL` (the model to draft with; no default), `STORAGE_DIR` (uploaded policy files; default `backend/storage`).
 Set them in the shell or as `KEY=value` lines in `backend/.env` (git-ignored; the shell wins).
