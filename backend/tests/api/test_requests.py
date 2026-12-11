@@ -58,52 +58,10 @@ def test_unknown_request_is_404(client):
     assert res.status_code == 404 and res.json()["detail"]
 
 
-# ---- US4: reason category, context ----
-
-@pytest.mark.parametrize("rid, category", [
-    ("CR-9008", "medical"), ("CR-9018", "medical"), ("CR-9019", "medical"), ("CR-9020", "medical"),
-    ("CR-9010", "bereavement"), ("CR-9006", "work"), ("CR-9014", "family_event"),
-    ("CR-9013", "better_deal"), ("CR-9007", "change_of_plans"), ("CR-9004", "personal"),
-])
-def test_reason_category_from_keywords(client, rid, category):
-    assert client.get(f"/api/requests/{rid}").json()["reason_category"] == category
-
-
-def test_possible_genuine_flag(listed):
-    assert "possible_genuine" in listed["CR-9008"]["flags"] and "possible_genuine" in listed["CR-9010"]["flags"]
-    assert "possible_genuine" not in listed["CR-9013"]["flags"]
-
-
-def test_category_saved_on_first_view_and_edit_audited(client, session):
-    from app.models import AuditEvent, CancellationRequest
-    client.get("/api/requests/CR-9007")
-    assert session.get(CancellationRequest, "CR-9007").reason_category == "change_of_plans"
-    res = client.patch("/api/requests/CR-9007/category", json={"reason_category": "medical"})
-    assert res.status_code == 200 and res.json()["reason_category"] == "medical"
-    event = session.query(AuditEvent).filter_by(entity_id="CR-9007", action="category_changed").one()
-    assert (event.before, event.after) == ({"reason_category": "change_of_plans"}, {"reason_category": "medical"})
-    assert client.patch("/api/requests/CR-9007/category", json={"reason_category": "boredom"}).status_code == 400
-
-
-def test_personal_reasons_are_not_flagged_genuine(listed):
-    assert "possible_genuine" not in listed["CR-9004"]["flags"]
-
-
-def test_case_note_saved_audited_and_cleared(client, session):
-    from app.models import AuditEvent
-    assert client.get("/api/requests/CR-9007").json()["case_note"] is None
-    res = client.patch("/api/requests/CR-9007/note", json={"note": "  Customer's father is unwell; call back Monday.  "})
-    assert res.status_code == 200 and res.json()["case_note"] == "Customer's father is unwell; call back Monday."
-    event = session.query(AuditEvent).filter_by(entity_id="CR-9007", action="note_changed").one()
-    assert (event.before, event.after) == ({"case_note": None}, {"case_note": "Customer's father is unwell; call back Monday."})
-    assert client.patch("/api/requests/CR-9007/note", json={"note": "   "}).json()["case_note"] is None
-    assert session.query(AuditEvent).filter_by(entity_id="CR-9007", action="note_changed").count() == 2
-
-
-def test_context(client):
-    ctx = client.get("/api/requests/CR-9010").json()["context"]
-    assert ctx["mid_trip"] is True and ctx["has_insurance"] is True and ctx["non_refundable_inr"] == "88384"
-    assert client.get("/api/requests/CR-9004").json()["context"]["mid_trip"] is False
+def test_no_category_or_genuine_flag(client, listed):
+    body = client.get("/api/requests/CR-9008").json()
+    assert "reason_category" not in body and "context" not in body
+    assert all("possible_genuine" not in r["flags"] for r in listed.values())
 
 
 def test_csv_export_with_no_requests(client, monkeypatch):

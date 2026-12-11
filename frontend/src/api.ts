@@ -99,6 +99,7 @@ export interface Refund {
   settlement_mode: string
   final_amount_inr: Money
   override_reason: string | null
+  note: string | null
   settlement_status: 'pending' | 'settled'
   settlement_ref: string | null
   settled_by: string | null
@@ -136,22 +137,13 @@ export interface RequestDetail {
   decided: boolean
   refund: Refund | null
   flags: string[]
-  reason_category: string | null
-  case_note: string | null
-  context: { has_insurance: boolean; non_refundable_inr: Money | null; mid_trip: boolean }
   audit: AuditEvent[]
-}
-
-export const CATEGORIES: Record<string, string> = {
-  medical: 'Medical', bereavement: 'Bereavement', work: 'Work', family_event: 'Family event',
-  change_of_plans: 'Change of plans', better_deal: 'Better deal', personal: 'Personal reasons',
 }
 
 export const FLAG_LABELS: Record<string, string> = {
   duplicate: 'duplicate',
   balance_due: 'balance due',
   close_to_deadline: 'close to a deadline',
-  possible_genuine: 'possible genuine case',
   no_policy: 'no policy on file',
   incomplete: 'calculation incomplete',
 }

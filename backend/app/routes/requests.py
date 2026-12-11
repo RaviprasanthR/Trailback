@@ -47,17 +47,20 @@ class Decision(BaseModel):
     settlement_mode: str
     final_amount_inr: Decimal
     override_reason: str | None = None
+    note: str | None = Field(None, max_length=2000)
 
 
 class RefundChange(BaseModel):
     settlement_mode: str | None = None
     final_amount_inr: Decimal | None = None
     override_reason: str | None = None
+    note: str | None = Field(None, max_length=2000)
 
 
 @router.post("/requests/{request_id}/decide")
 def decide(request_id: str, body: Decision, session: Session = Depends(get_session)):
-    return service.decide(session, request_id, body.settlement_mode, body.final_amount_inr, body.override_reason)
+    return service.decide(session, request_id, body.settlement_mode, body.final_amount_inr, body.override_reason,
+                          body.note)
 
 
 @router.patch("/refunds/{request_id}")
@@ -77,21 +80,3 @@ def refunds(tab: str = "to_pay", session: Session = Depends(get_session)):
 @router.post("/refunds/{request_id}/settle")
 def settle(request_id: str, body: Settlement, session: Session = Depends(get_session)):
     return service.settle(session, request_id, body.settlement_ref)
-
-
-class Category(BaseModel):
-    reason_category: str
-
-
-class Note(BaseModel):
-    note: str = Field(max_length=2000)
-
-
-@router.patch("/requests/{request_id}/note")
-def change_note(request_id: str, body: Note, session: Session = Depends(get_session)):
-    return service.set_note(session, request_id, body.note)
-
-
-@router.patch("/requests/{request_id}/category")
-def change_category(request_id: str, body: Category, session: Session = Depends(get_session)):
-    return service.set_category(session, request_id, body.reason_category)

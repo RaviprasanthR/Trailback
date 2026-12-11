@@ -37,7 +37,7 @@ A FastAPI backend over Postgres and a small React app around the 001 engine. A s
 | I. AI drafts, humans approve | No LLM here. Only active/inactive policy versions are passed to the engine; draft-only suppliers block their items. | Pass |
 | II. Deterministic engine | The engine is called unchanged; the service only loads inputs and stores outputs. Decided requests show the stored breakdown. | Pass |
 | III. No silent guesses | Blocked items and "calculation incomplete" shown; negative results stay negative (To collect); any final amount different from the calculated one, or on an incomplete calculation, needs a reason. | Pass |
-| IV. Audit everything | Every decision, change, category edit, settlement and duplicate mark writes `audit_events` (before, after, actor, time, reason) in the same transaction. Settled refunds locked. | Pass |
+| IV. Audit everything | Every decision, change, settlement and duplicate mark writes `audit_events` (before, after, actor, time, reason) in the same transaction. Settled refunds locked. | Pass |
 | V. Test-first, known answers | API tests first, using the 21 sample requests and the golden amounts; invented cases labelled. | Pass |
 | VI. Solve the stated problem only | Three backend modules beyond models, three screens, no auth, no migrations tool, no state library. | Pass |
 
@@ -70,7 +70,7 @@ backend/
 │   ├── db.py                    # SQLAlchemy engine, session, Base
 │   ├── models.py                # the 12 tables (data-model.md)
 │   ├── seed.py                  # python -m app.seed: load data/ + seed/policies.json, mark duplicates
-│   ├── service.py               # load inputs → engine; flags, category; decide, update, settle
+│   ├── service.py               # load inputs → engine; flags; decide, update, settle
 │   └── main.py                  # FastAPI routes (contracts/http-api.md)
 └── tests/
     ├── (001 engine tests)
@@ -85,7 +85,7 @@ frontend/
 └── src/
     ├── main.tsx, api.ts, format.ts (+ format.test.ts)
     ├── RequestsList.tsx
-    ├── RequestScreen.tsx        # header, timeline, items, money, genuine case, decide, audit
+    ├── RequestScreen.tsx        # header, timeline, items, money, decision, audit
     ├── Refunds.tsx
     └── styles.css
 ```

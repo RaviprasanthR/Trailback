@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { api, CATEGORIES, FLAG_LABELS, type Calculation, type Line, type RequestDetail } from './api'
+import { api, FLAG_LABELS, type Calculation, type Line, type RequestDetail } from './api'
 import { lead, rupees, when } from './format'
 
 const STATUS_TEXT: Record<Line['status'], string> = {
@@ -54,22 +54,14 @@ export default function RequestScreen() {
           <Timeline calc={calc} />
           <h2>Items</h2>
           <Items calc={calc} />
-          <div className="side-by-side">
-            <div>
-              <h2>Money</h2>
-              <MoneyPanel data={data} calc={calc} />
-              {(data.status === 'open' || data.refund?.settlement_status === 'pending') && (
-                <>
-                  <h2>{data.status === 'open' ? 'Decide' : 'Change the pending refund'}</h2>
-                  <DecisionForm key={data.refund?.final_amount_inr ?? 'open'} data={data} calc={calc} onSaved={load} />
-                </>
-              )}
-            </div>
-            <div>
-              <h2>Genuine case</h2>
-              <GenuineCase data={data} onSaved={setData} />
-            </div>
-          </div>
+          <h2>Money</h2>
+          <MoneyPanel data={data} calc={calc} />
+          {(data.status === 'open' || data.refund?.settlement_status === 'pending') && (
+            <>
+              <h2>{data.status === 'open' ? 'Decision' : 'Change the pending refund'}</h2>
+              <DecisionForm key={data.refund?.final_amount_inr ?? 'open'} data={data} calc={calc} onSaved={load} />
+            </>
+          )}
         </>
       )}
 
@@ -240,6 +232,7 @@ function MoneyPanel({ data, calc }: { data: RequestDetail; calc: Calculation }) 
             <dt>Settlement</dt><dd>{data.refund.settlement_mode.replace('_', ' ')}</dd>
             <dt>Final amount</dt><dd>{rupees(data.refund.final_amount_inr)}</dd>
             {data.refund.override_reason && <><dt>Reason</dt><dd>{data.refund.override_reason}</dd></>}
+            {data.refund.note && <><dt>Note</dt><dd>{data.refund.note}</dd></>}
             <dt>Status</dt><dd>{data.refund.settlement_status}
               {data.refund.settlement_ref && ` (ref ${data.refund.settlement_ref})`}</dd>
           </dl>
@@ -262,6 +255,7 @@ function DecisionForm({ data, calc, onSaved }: { data: RequestDetail; calc: Calc
   const [mode, setMode] = useState(refund?.settlement_mode ?? 'bank_transfer')
   const [final, setFinal] = useState(refund ? String(Number(refund.final_amount_inr)) : t.refund)
   const [reason, setReason] = useState(refund?.override_reason ?? '')
+  const [note, setNote] = useState(refund?.note ?? '')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -278,7 +272,8 @@ function DecisionForm({ data, calc, onSaved }: { data: RequestDetail; calc: Calc
     e.preventDefault()
     setSaving(true)
     setError('')
-    const body = JSON.stringify({ settlement_mode: mode, final_amount_inr: final, override_reason: needsReason ? reason : null })
+    const body = JSON.stringify({ settlement_mode: mode, final_amount_inr: final, override_reason: needsReason ? reason : null,
+      note })
     try {
       if (refund) await api(`/refunds/${data.request.request_id}`, { method: 'PATCH', body })
       else await api(`/requests/${data.request.request_id}/decide`, { method: 'POST', body })
@@ -312,56 +307,17 @@ function DecisionForm({ data, calc, onSaved }: { data: RequestDetail; calc: Calc
                     placeholder="e.g. Patong waived the hotel charge after call, ref 4471" />
         </label>
       )}
+      <label>
+        Note <span className="muted">(optional)</span>
+        <textarea rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)}
+                  placeholder="Anything else about this case, e.g. what the customer said on the call" />
+      </label>
       {creditNoteBlocked && <p className="error">A credit note needs a final amount above zero.</p>}
       {error && <p className="error" role="alert">{error}</p>}
       <button className="primary" disabled={saving || creditNoteBlocked || (needsReason && !reason.trim())}>
         {saving ? 'Saving…' : refund ? 'Save change' : `Decide: ${rupees(final)} by ${mode.replace('_', ' ')}`}
       </button>
     </form>
-  )
-}
-
-/** The tool never decides goodwill: it shows the category and context; the agent changes the amount with a reason. */
-function GenuineCase({ data, onSaved }: { data: RequestDetail; onSaved: (d: RequestDetail) => void }) {
-  const [error, setError] = useState('')
-  const [note, setNote] = useState(data.case_note ?? '')
-  const c = data.context
-  const open = data.status === 'open'
-  async function patch(what: 'category' | 'note', body: object) {
-    setError('')
-    try {
-      const d = await api<RequestDetail>(`/requests/${data.request.request_id}/${what}`,
-        { method: 'PATCH', body: JSON.stringify(body) })
-      onSaved(d)
-      setNote(d.case_note ?? '')
-    } catch (err) {
-      setError((err as Error).message)
-    }
-  }
-  return (
-    <div className="card genuine">
-      <dl>
-        <dt><label htmlFor="category">Reason category</label></dt>
-        <dd>
-          <select id="category" value={data.reason_category ?? ''} onChange={(e) => patch('category', { reason_category: e.target.value })}
-                  disabled={!open}>
-            {Object.entries(CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </dd>
-        <dt>Travel insurance</dt><dd>{c.has_insurance ? 'yes, on this booking' : 'no'}</dd>
-        <dt>Non-refundable</dt><dd>{rupees(c.non_refundable_inr)}</dd>
-        <dt>Mid-trip</dt><dd>{c.mid_trip ? 'yes, the trip had started' : 'no'}</dd>
-      </dl>
-      <label className="case-note">
-        Note <span className="muted">(optional)</span>
-        <textarea rows={3} maxLength={2000} value={note} disabled={!open} onChange={(e) => setNote(e.target.value)}
-                  placeholder="Anything else about this case, e.g. what the customer told you on the call" />
-      </label>
-      {open && <button type="button" disabled={note.trim() === (data.case_note ?? '')}
-                       onClick={() => patch('note', { note })}>Save note</button>}
-      {error && <p className="error" role="alert">{error}</p>}
-      <p className="muted">Goodwill is your call: change the final amount with a reason.</p>
-    </div>
   )
 }
 

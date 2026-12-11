@@ -182,73 +182,13 @@ def list_flags(req: CancellationRequest, calc: dict | None) -> list[str]:
     if req.status == "duplicate":
         return ["duplicate"]
     codes = {f["code"] for f in calc["flags"]}
-    return ([c for c in LIST_FLAGS if c in codes] + (["incomplete"] if calc["incomplete"] else [])
-            + (["possible_genuine"] if category_of(req) in GENUINE else []))
+    return [c for c in LIST_FLAGS if c in codes] + (["incomplete"] if calc["incomplete"] else [])
 
 
 def duplicate_of(session: Session, req: CancellationRequest) -> str | None:
     event = session.scalar(select(AuditEvent).where(AuditEvent.entity_id == req.request_id,
                                                     AuditEvent.action == "marked_duplicate"))
     return event.after["duplicate_of"] if event else None
-
-
-# ---- genuine cases ----
-
-# research 10: first match wins, so the order matters ("death in the family" is bereavement, "father hospitalised" medical)
-CATEGORIES = {
-    "medical": ("hospital", "surgery", "doctor", "illness", "injury", "medical", "health", "bed rest", "not feeling well", "sick"),
-    "bereavement": ("passed away", "death", "funeral", "died"),
-    "work": ("work", "office", "project", "client", "leave"),
-    "family_event": ("wedding", "family", "mother", "father"),
-    "better_deal": ("cheaper", "better price", "better deal", "another agency", "elsewhere"),
-    "personal": ("personal",),
-}
-OTHERWISE = "change_of_plans"
-GENUINE = ("medical", "bereavement", "family_event")
-
-
-def categorise(reason: str) -> str:
-    text = reason.lower()
-    return next((c for c, words in CATEGORIES.items() if any(w in text for w in words)), OTHERWISE)
-
-
-def category_of(req: CancellationRequest) -> str:
-    return req.reason_category or categorise(req.reason)
-
-
-def set_category(session: Session, request_id: str, category: str) -> dict:
-    if category not in (*CATEGORIES, OTHERWISE):
-        raise Refused(400, f"Unknown category '{category}'.")
-    req = get_request(session, request_id, lock=True)
-    if req.status != "open":
-        raise Refused(409, f"{request_id} is {req.status}; the category can only be changed while it is open.")
-    before = category_of(req)
-    if category != req.reason_category:
-        req.reason_category = category
-        audit(session, "request", request_id, "category_changed", {"reason_category": before},
-              {"reason_category": category})
-        commit(session)
-    return request_detail(session, request_id)
-
-
-def set_note(session: Session, request_id: str, note: str) -> dict:
-    req = get_request(session, request_id, lock=True)
-    if req.status != "open":
-        raise Refused(409, f"{request_id} is {req.status}; the note can only be changed while it is open.")
-    note = note.strip() or None
-    if note != req.case_note:
-        audit(session, "request", request_id, "note_changed", {"case_note": req.case_note}, {"case_note": note})
-        req.case_note = note
-        commit(session)
-    return request_detail(session, request_id)
-
-
-def context(req: CancellationRequest, calc: dict | None) -> dict:
-    b = req.booking
-    day = req.requested_at.astimezone(ZoneInfo(IST)).date()
-    return {"has_insurance": any(c.type == "insurance" for c in b.components),
-            "non_refundable_inr": calc["totals"]["supplier_charges"] if calc else None,
-            "mid_trip": b.departure_date <= day <= b.return_date}
 
 
 # ---- what the screens show ----
@@ -266,7 +206,7 @@ def refund_json(refund: Refund | None) -> dict | None:
         return None
     cols = ("request_id", "paid_inr", "supplier_charges_inr", "pyt_fee_inr", "calculated_refund_inr",
             "calculated_credit_note_inr", "settlement_mode", "final_amount_inr", "override_reason",
-            "settlement_status", "settlement_ref", "settled_by", "settled_at", "created_at")
+            "note", "settlement_status", "settlement_ref", "settled_by", "settled_at", "created_at")
     return to_json({c: getattr(refund, c) for c in cols})
 
 
@@ -328,18 +268,19 @@ def close_if_done(session: Session, refund: Refund, customer: str) -> None:
         refund.settlement_status, refund.settled_by, refund.settled_at = "settled", config.USER, datetime.now(ZoneInfo(IST))
 
 
-def decide(session: Session, request_id: str, mode: str, final: Decimal, reason: str | None) -> dict:
+def decide(session: Session, request_id: str, mode: str, final: Decimal, reason: str | None,
+           note: str | None = None) -> dict:
     req = get_request(session, request_id, lock=True)
     if req.status != "open":
         raise Refused(409, f"{request_id} is {req.status}; only open requests can be decided.")
-    reason = (reason or "").strip() or None
+    reason, note = (reason or "").strip() or None, (note or "").strip() or None
     breakdown = calculate(session, req)
     check_decision(breakdown, mode, final, reason)
     t = {k: Decimal(v) for k, v in breakdown["totals"].items() if k != "pyt_fee_working"}
     refund = Refund(request_id=req.request_id, booking_id=req.booking_id, paid_inr=t["paid"],
                     supplier_charges_inr=t["supplier_charges"], pyt_fee_inr=t["pyt_fee"],
                     calculated_refund_inr=t["refund"], calculated_credit_note_inr=t["credit_note_option"],
-                    settlement_mode=mode, final_amount_inr=final, override_reason=reason, breakdown=breakdown,
+                    settlement_mode=mode, final_amount_inr=final, override_reason=reason, note=note, breakdown=breakdown,
                     settlement_status="pending")
     session.add(refund)
     req.status = "decided"
@@ -348,25 +289,27 @@ def decide(session: Session, request_id: str, mode: str, final: Decimal, reason:
         c.is_active = False
     audit(session, "request", req.request_id, "decided", {"status": "open"},
           {"status": "decided", "settlement_mode": mode, "final_amount_inr": plain(final),
-           "calculated_inr": plain(t["credit_note_option"] if mode == "credit_note" else t["refund"])}, reason)
+           "calculated_inr": plain(t["credit_note_option"] if mode == "credit_note" else t["refund"]), "note": note},
+          reason)
     close_if_done(session, refund, req.booking.customer)
     commit(session)
     return refund_json(refund)
 
 
 def update_refund(session: Session, request_id: str, changes: dict) -> dict:
-    """Mode, final amount or reason of a pending refund; the stored calculation never changes."""
+    """Mode, final amount, reason or note of a pending refund; the stored calculation never changes."""
     req = get_request(session, request_id, lock=True)
     refund = session.get(Refund, request_id)
     if refund is None:
         raise Refused(404, f"No refund for {request_id}.")
     if refund.settlement_status == "settled":
         raise Refused(409, f"The refund for {request_id} is settled and can no longer be changed.")
-    fields = ("settlement_mode", "final_amount_inr", "override_reason")
+    fields = ("settlement_mode", "final_amount_inr", "override_reason", "note")
     before = {k: getattr(refund, k) for k in fields}
     after = before | {k: v for k, v in changes.items() if k in fields and v is not None}
     after["final_amount_inr"] = Decimal(after["final_amount_inr"])
-    after["override_reason"] = (after["override_reason"] or "").strip() or None
+    for k in ("override_reason", "note"):
+        after[k] = (after[k] or "").strip() or None
     check_decision(refund.breakdown, after["settlement_mode"], after["final_amount_inr"], after["override_reason"])
     diff = [k for k in fields if after[k] != before[k]]
     if not diff:
@@ -435,9 +378,6 @@ def commit(session: Session) -> None:
 
 def request_detail(session: Session, request_id: str) -> dict:
     req = get_request(session, request_id)
-    if req.reason_category is None:  # saved on first view (FR-011); later edits are audited
-        req.reason_category = categorise(req.reason)
-        commit(session)
     calc = breakdown_of(session, req)
     b = req.booking
     refund = session.get(Refund, req.request_id)
@@ -453,7 +393,6 @@ def request_detail(session: Session, request_id: str) -> dict:
                                  for p in b.payments]},
         "status": req.status, "duplicate_of": duplicate_of(session, req), "calculation": calc,
         "decided": refund is not None, "refund": refund_json(refund), "flags": list_flags(req, calc),
-        "reason_category": req.reason_category, "case_note": req.case_note, "context": context(req, calc),
         "audit": [{"entity": e.entity, "entity_id": e.entity_id, "action": e.action, "before": e.before,
                    "after": e.after, "reason": e.reason, "actor": e.actor, "at": e.at} for e in events],
     })

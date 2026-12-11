@@ -139,8 +139,6 @@ class CancellationRequest(Base):
     requested_at: Mapped[datetime] = mapped_column(TZ)
     scope: Mapped[str]  # "ALL" or comma-separated component ids
     reason: Mapped[str] = mapped_column(Text)
-    reason_category: Mapped[str | None]
-    case_note: Mapped[str | None] = mapped_column(Text)  # the agent's own note on the case
     status: Mapped[str] = mapped_column(server_default="open")
     booking: Mapped[Booking] = relationship()
 
@@ -161,6 +159,7 @@ class Refund(Base):
     settlement_mode: Mapped[str]
     final_amount_inr: Mapped[Decimal] = mapped_column(Money)  # negative = customer owes
     override_reason: Mapped[str | None] = mapped_column(Text)
+    note: Mapped[str | None] = mapped_column(Text)  # the agent's optional note on the decision
     breakdown: Mapped[dict] = mapped_column(JSONB)
     settlement_status: Mapped[str] = mapped_column(server_default="pending")
     settlement_ref: Mapped[str | None]

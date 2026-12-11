@@ -46,12 +46,6 @@
 - [X] T022 [US3] `backend/app/service.py` `refunds_tab()`, `settle()`; `backend/app/main.py` `GET /api/refunds`, `POST /api/refunds/{id}/settle` — makes T021 pass
 - [X] T023 [US3] `frontend/src/Refunds.tsx`: four tabs with count and total, Mark settled with reference
 
-## Phase 6: User Story 4 — genuine cases (P3)
-
-- [X] T024 [US4] Tests in `backend/tests/api/test_requests.py`: keyword categories on the sample reasons (one per category present in the data), `possible_genuine` flag, PATCH category audited, context (insurance on booking, non-refundable amount, mid-trip)
-- [X] T025 [US4] `backend/app/service.py` `categorise()`, context; `backend/app/main.py` `PATCH /api/requests/{id}/category`; category saved on first view — makes T024 pass
-- [X] T026 [US4] `frontend/src/RequestScreen.tsx`: genuine-case panel (editable category, context)
-
 ## Phase 7: Polish
 
 - [X] T027 Run the quickstart end to end (compose, seed, API, frontend) and check every validation scenario in the browser
@@ -59,12 +53,12 @@
 
 ## Dependencies
 
-Setup → Foundational (T004–T010) → US1 → US2 → US3; US4 needs only US1. Backend tests before backend code in every story; frontend tasks follow their story's API.
+Setup → Foundational (T004–T010) → US1 → US2 → US3. Backend tests before backend code in every story; frontend tasks follow their story's API.
 
 ## Parallel opportunities
 
-T003 alongside T001–T002; T014 alongside T012–T013; US4 backend (T024–T025) alongside US2/US3 frontend.
+T003 alongside T001–T002; T014 alongside T012–T013.
 
 ## Implementation strategy
 
-MVP = Phases 1–3 (priced, explained list and screen). Then US2 (decisions), US3 (queue), US4 (judgement aids), Polish. Commit per phase.
+MVP = Phases 1–3 (priced, explained list and screen). Then US2 (decisions), US3 (queue), Polish. Commit per phase.
