@@ -73,3 +73,17 @@ def decide(request_id: str, body: Decision, session: Session = Depends(get_sessi
 @app.patch("/api/refunds/{request_id}")
 def change_refund(request_id: str, body: RefundChange, session: Session = Depends(get_session)):
     return service.update_refund(session, request_id, body.model_dump(exclude_unset=True))
+
+
+class Settlement(BaseModel):
+    settlement_ref: str | None = None
+
+
+@app.get("/api/refunds")
+def refunds(tab: str = "to_pay", session: Session = Depends(get_session)):
+    return service.refunds_tab(session, tab)
+
+
+@app.post("/api/refunds/{request_id}/settle")
+def settle(request_id: str, body: Settlement, session: Session = Depends(get_session)):
+    return service.settle(session, request_id, body.settlement_ref)

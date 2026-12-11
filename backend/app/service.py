@@ -319,6 +319,51 @@ def update_refund(session: Session, request_id: str, changes: dict) -> dict:
     return refund_json(refund)
 
 
+# ---- refunds queue ----
+
+TABS = {
+    "to_pay": (Refund.settlement_mode != "credit_note", Refund.final_amount_inr > 0, Refund.settlement_status == "pending"),
+    "to_collect": (Refund.final_amount_inr < 0, Refund.settlement_status == "pending"),
+    "credit_notes": (Refund.settlement_mode == "credit_note",),
+    "settled": (Refund.settlement_status == "settled",),
+}
+
+
+def refunds_tab(session: Session, tab: str) -> dict:
+    if tab not in TABS:
+        raise Refused(400, f"Unknown tab '{tab}'; use one of {', '.join(TABS)}.")
+    q = (select(Refund, Booking.customer, CreditNote.expires_on).join(Booking, Booking.booking_id == Refund.booking_id)
+         .outerjoin(CreditNote, CreditNote.request_id == Refund.request_id).where(*TABS[tab])
+         .order_by(Refund.created_at, Refund.request_id))
+    rows = [{"request_id": r.request_id, "customer": customer, "mode": r.settlement_mode,
+             "amount": plain(r.final_amount_inr), "days_since_decided": (today() - r.created_at.astimezone(ZoneInfo(IST)).date()).days,
+             "expires_on": expires and expires.isoformat(), "settlement_ref": r.settlement_ref,
+             "settled_at": r.settled_at and r.settled_at.isoformat()}
+            for r, customer, expires in session.execute(q)]
+    return {"count": len(rows), "total": plain(sum((Decimal(r["amount"]) for r in rows), Decimal(0))), "rows": rows}
+
+
+def settle(session: Session, request_id: str, ref: str | None) -> dict:
+    """Cash modes only: the agent's record that money moved, with its reference."""
+    get_request(session, request_id, lock=True)
+    refund = session.get(Refund, request_id)
+    if refund is None:
+        raise Refused(404, f"No refund for {request_id}.")
+    if refund.settlement_mode == "credit_note":
+        raise Refused(400, "Credit notes are settled when issued; there is nothing to pay out.")
+    ref = (ref or "").strip()
+    if not ref:
+        raise Refused(400, "Give the payment reference (e.g. the UTR or transaction id).")
+    if refund.settlement_status == "settled":
+        raise Refused(409, f"The refund for {request_id} is already settled.")
+    refund.settlement_status, refund.settlement_ref = "settled", ref
+    refund.settled_by, refund.settled_at = config.USER, datetime.now(ZoneInfo(IST))
+    audit(session, "refund", request_id, "settled", {"settlement_status": "pending"},
+          {"settlement_status": "settled", "settlement_ref": ref})
+    commit(session)
+    return refund_json(refund)
+
+
 def commit(session: Session) -> None:
     try:
         session.commit()
