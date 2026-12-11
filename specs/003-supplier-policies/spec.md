@@ -122,7 +122,7 @@ Drafting
 - **FR-008**: Each call MUST be recorded with model, prompt version and tokens.
 
 Review and approval
-- **FR-009**: The review screen MUST show the text beside editable rows (cutoff in hours or days, included-cutoff, charge type, percent or fee amount/currency/unit, quote, flag), read each row back as a plain sentence with its full range (time after the last row is charged 100%), and show the checks at the top and on each failing row.
+- **FR-009**: The review screen MUST show the text beside editable rows (cutoff in hours or days, included-cutoff, charge type, percent or fee amount/currency/unit, quote, flag), read each row back as a plain sentence with its full range, and show the checks at the top and on each failing row.
 - **FR-010**: Approval MUST be possible only when every check passes (design doc B5); a fee currency other than the contract currency MUST add a flag; any flag MUST require a reviewer note.
 - **FR-011**: Approve MUST, all together or not at all: set the version active with approver and time, set the previous active inactive, link the supplier's items that have no policy to it, and write an audit event.
 - **FR-012**: Reject MUST need a reason and set the version rejected.

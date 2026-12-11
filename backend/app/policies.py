@@ -76,7 +76,7 @@ def span(cutoff: int, unit: str) -> str:
     return f"{num(h)} hour{'s' if h != 1 else ''}"
 
 
-def label(rule, unit: str, prev=None, service_type: str = "", last: bool = False) -> str:
+def label(rule, unit: str, prev=None, service_type: str = "") -> str:
     """The row as a plain sentence; supplier rows give the full range, the upper end taken from the row above."""
     if rule.charge_type == "unknown":
         charge = "charge not set"
@@ -102,11 +102,7 @@ def label(rule, unit: str, prev=None, service_type: str = "", last: bool = False
         when = f"less than {hi} before {start}" if prev.includes_cutoff else f"{hi} or less before {start}"
     else:
         when = f"any time before {start}"
-    text = f"Cancelled {when}: {charge}"
-    if last and rule.cutoff:  # the time below the last row is charged in full
-        rest = f"Less than {span(rule.cutoff, unit)}" if rule.includes_cutoff else f"{span(rule.cutoff, unit)} or less"
-        text += f". {rest} before {start}: full charge (100%)"
-    return text
+    return f"Cancelled {when}: {charge}"
 
 
 def detail(session: Session, p: SupplierPolicy) -> dict:
@@ -120,7 +116,7 @@ def detail(session: Session, p: SupplierPolicy) -> dict:
     rows = rows_json(p)
     for row in rows:
         row["label"] = label(engine_rules[row["seq"]], p.cutoff_unit, engine_rules.get(row["seq"] - 1),
-                             supplier.service_type, last=row["seq"] == len(rows))
+                             supplier.service_type)
         row["quote_found"] = bool(norm(row["source_quote"])) and norm(row["source_quote"]) in text
     return to_json({
         "id": p.id, "supplier": {"supplier_id": supplier.supplier_id, "name": supplier.name,

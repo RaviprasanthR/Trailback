@@ -197,6 +197,4 @@ def test_label_wording():
     assert label(last, "calendar_days", first, "hotel") == "Cancelled less than 3 calendar days before check-in: EUR 50 per passenger"
     only = Rule(1, 0, True, "unknown")
     assert label(only, "seconds", None, "flight") == "Cancelled any time before departure: charge not set"
-    assert label(first, "calendar_days", None, "hotel", last=True) == ("Cancelled 3 calendar days or more before check-in: "
-                                                                       "free. Less than 3 calendar days before check-in: full charge (100%)")
     assert label(Rule(2, 50000, False, "percent", Decimal(5)), "inr") == "5% fee on the part of the value above ₹50,000"

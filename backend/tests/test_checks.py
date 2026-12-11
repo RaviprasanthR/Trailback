@@ -56,9 +56,9 @@ def test_cutoffs_must_strictly_decrease():
     assert "row 2: cutoff must be lower than row 1" in messages(r)
 
 
-def test_last_row_need_not_reach_the_start():  # the time below it is charged 100% (pricing)
-    assert check(rows("SUP-101", r2={"cutoff": 3600})).ok
-    assert check(rows("SUP-101", r2={"includes_cutoff": False})).ok
+def test_last_row_must_cover_up_to_the_start():
+    assert "last row must cover up to the start" in messages(check(rows("SUP-101", r2={"cutoff": 3600})))
+    assert "last row must cover up to the start" in messages(check(rows("SUP-101", r2={"includes_cutoff": False})))
 
 
 def test_percent_out_of_range_fails():

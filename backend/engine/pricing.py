@@ -181,12 +181,8 @@ def price_request(request: Request, booking: Booking, pyt_policy: Policy,
             else:
                 lead = line.lead_seconds
             rule = pick_rule(policy, lead)
-            if rule is None:  # after the last row ends: charged in full
-                line.policy_id, line.version_no = policy.id, policy.version_no
-                versions[item.supplier_id] = policy.version_no
-                line.note = "no row covers this time: charged in full"
-                line.exact_charge = line.charge_inr = item.sell_price_inr
-                line.working = f"100% of {inr(item.sell_price_inr)} (no row covers this time)"
+            if rule is None:
+                line.blocked_reason = "policy rows incomplete"
             else:
                 line.policy_id, line.version_no, line.rule_seq = policy.id, policy.version_no, rule.seq
                 line.rule_text, line.source_quote = describe_rule(rule, policy.cutoff_unit), rule.source_quote

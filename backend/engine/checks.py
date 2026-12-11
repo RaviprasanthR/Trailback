@@ -28,6 +28,8 @@ def check_policy(policy: Policy, source_text: str, contract_currency: str | None
     for prev, rule in zip(rules, rules[1:]):
         if rule.cutoff >= prev.cutoff:
             fails.append((rule.seq, f"row {rule.seq}: cutoff must be lower than row {prev.seq}"))
+    if rules[-1].cutoff != 0 or not rules[-1].includes_cutoff:
+        fails.append((rules[-1].seq, "last row must cover up to the start (cutoff 0, included)"))
 
     for r in rules:
         if r.charge_type == "unknown":
