@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom'
 import { api } from './api'
+import PolicyReview from './PolicyReview'
 import Refunds from './Refunds'
 import RequestScreen from './RequestScreen'
 import RequestsList from './RequestsList'
@@ -26,6 +27,7 @@ export default function App() {
           <Route path="/" element={<RequestsList />} />
           <Route path="/requests/:id" element={<RequestScreen />} />
           <Route path="/refunds" element={<Refunds />} />
+          <Route path="/policies/:id" element={<PolicyReview />} />
         </Routes>
       </main>
     </BrowserRouter>

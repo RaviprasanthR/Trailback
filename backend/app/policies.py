@@ -117,13 +117,13 @@ def file_path(p: SupplierPolicy) -> Path:
 
 
 def new_version(session: Session, supplier_id: str, text: str, filename: str, rules=(), unit=None,
-                copied_from=None) -> SupplierPolicy:
+                copied_from=None, note=None) -> SupplierPolicy:
     get_supplier(session, supplier_id)
     no_other_draft(session, supplier_id)
     last = session.scalar(select(func.max(SupplierPolicy.version_no)).where(SupplierPolicy.supplier_id == supplier_id))
     p = SupplierPolicy(supplier_id=supplier_id, version_no=(last or 0) + 1, status="draft",
                        cutoff_unit=unit or ("inr" if supplier_id == PYT else "seconds"), source_text=text,
-                       source_filename=filename, created_by=config.USER)
+                       source_filename=filename, reviewer_note=note, created_by=config.USER)
     p.rules = [PolicyRule(seq=r.seq, **{f: getattr(r, f) for f in ROW_FIELDS}) for r in rules]
     session.add(p)
     session.flush()
@@ -161,7 +161,7 @@ def copy_version(session: Session, policy_id: int) -> dict:
     if src.status not in ("active", "inactive"):
         raise Refused(409, f"Only an approved version can be edited as a new version (this one is {src.status}).")
     p = new_version(session, src.supplier_id, src.source_text, src.source_filename, src.rules, src.cutoff_unit,
-                    copied_from=src.id)
+                    copied_from=src.id, note=src.reviewer_note)  # the note carries the rulings behind its flags
     commit(session)
     return detail(session, p)
 

@@ -133,3 +133,10 @@ def test_reject_needs_a_reason_and_locks_the_version(client, session):
 
 def test_unknown_policy_is_404(client):
     assert client.get("/api/policies/999999").status_code == 404
+
+
+def test_copy_keeps_the_reviewer_note_so_a_ruled_version_stays_approvable(client, session):
+    from app.models import SupplierPolicy
+    v1 = session.scalars(select(SupplierPolicy).where(SupplierPolicy.supplier_id == "SUP-109")).one()
+    draft = client.post(f"/api/policies/{v1.id}/copy").json()
+    assert draft["reviewer_note"] == v1.reviewer_note and draft["checks"]["ok"]
