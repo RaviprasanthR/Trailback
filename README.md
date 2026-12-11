@@ -141,20 +141,6 @@ below the pass bar.
 
 ## Good to know
 
-- **No migrations.** `app.seed` creates any missing tables but never changes existing ones. After pulling a
-  schema change, reset the local database and reseed:
-
-  ```bash
-  cd backend
-  .venv/bin/python -c "from app.db import Base, engine; import app.models; Base.metadata.drop_all(engine); Base.metadata.create_all(engine)"
-  .venv/bin/python -m app.seed
-  ```
 - **Commit messages** follow `[<branch> - <feature>] If applied this commit will <change>`. Turn on the check
   after cloning: `git config core.hooksPath .githooks`.
 
-## Documentation
-
-- Design: `docs/specs/2026-12-10-refund-tool-design.md`
-- Data model and architecture: `docs/design/data-model-and-architecture.html`
-- Feature specs: `specs/001-refund-engine`, `specs/002-requests-refunds`, `specs/003-supplier-policies`
-- LLM model choice and eval setup: `docs/decisions/`
