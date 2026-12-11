@@ -45,11 +45,6 @@ export default function RequestScreen() {
       {calc && (
         <>
           {data.decided && <p className="banner">Decided: showing the calculation stored at the decision.</p>}
-          {calc.flags.length > 0 && (
-            <ul className="flags">
-              {calc.flags.map((f, i) => <li key={i} className={`flag ${f.code}`}>{f.message}</li>)}
-            </ul>
-          )}
           <h2>Timeline</h2>
           <Timeline calc={calc} />
           <h2>Items</h2>
