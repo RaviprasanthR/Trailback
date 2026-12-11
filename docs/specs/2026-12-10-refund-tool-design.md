@@ -401,16 +401,16 @@ A supplier with no versions at all is charged as non-refundable with a note (A5.
 │ SOURCE TEXT                   │ ROWS   (lead = time before check-in)          │
 │                               │ # │ more than │ incl │ charge     │ quote │ ⚑ │
 │ "Cancellation charges apply   │ 1 │ 168 h     │ ☑    │ 0 %        │  ✓    │ ⚑ free period only implied
-│  [within 7 days of arrival]." │ 2 │ 0 h       │ ☑    │ [unknown▾] │  ✓    │ ⚑ amount not stated
+│  within 7 days of arrival."   │ 2 │ 0 h       │ ☑    │ [unknown▾] │  ✓    │ ⚑ amount not stated
 │                               │ + Add row                                     │
-│  (highlight = selected row)   │ Reads as: "7 days or more before check-in:    │
+│                               │ Reads as: "7 days or more before check-in:    │
 │                               │ free. Less than 7 days: ?"                    │
 ├───────────────────────────────┴───────────────────────────────────────────────┤
 │ Reviewer note: [100% within 7 days (ops ruling)]       Save · Reject · Approve │
 └────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- Left: the extracted text, with a link to the original. The selected row's `source_quote` is highlighted by exact match.
+- Left: the extracted text, with a link to the original. Each row's `source_quote` must appear in it word for word (an approval check).
 - Right: one editable line per row: cutoff (entered in hours or days, stored in seconds), "includes cutoff" checkbox, charge type, percent or fee (amount, currency, per item / per passenger), quote, flag. Under the rows, the policy read back as plain sentences, generated from the rows. **No raw JSON.**
 - Checks (B5) show at the top and on the failing row. Approve is disabled until all pass.
 

@@ -16,14 +16,6 @@ function toEdit(p: PolicyDetail): EditRow[] {
   return p.rows.map(({ cutoff, label: _l, quote_found: _q, ...r }) => ({ ...r, cutoffInput: toInput(cutoff, p.cutoff_unit).value }))
 }
 
-/** The selected quote found in the text, whitespace-insensitive (as the server's check). */
-function findQuote(text: string, quote: string): [number, number] | null {
-  const words = quote.trim().split(/\s+/).filter(Boolean)
-  if (!words.length) return null
-  const m = new RegExp(words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+')).exec(text)
-  return m ? [m.index, m.index + m[0].length] : null
-}
-
 export default function PolicyReview() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -31,7 +23,6 @@ export default function PolicyReview() {
   const [rows, setRows] = useState<EditRow[]>([])
   const [unit, setUnit] = useState<PolicyDetail['cutoff_unit']>('seconds')
   const [note, setNote] = useState('')
-  const [selected, setSelected] = useState(0)
   const [dirty, setDirty] = useState(false)
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
@@ -91,9 +82,6 @@ export default function PolicyReview() {
     }),
   })
 
-  const quote = rows[selected]?.source_quote ?? ''
-  const hit = findQuote(p.source_text, quote)
-
   return (
     <section>
       <p><Link to={isPyt ? '/pyt' : '/suppliers'}>← {isPyt ? 'PYT policy' : 'Suppliers'}</Link></p>
@@ -129,10 +117,7 @@ export default function PolicyReview() {
       <div className="review">
         <div className="card source">
           <h3>Policy text</h3>
-          <pre>
-            {hit ? <>{p.source_text.slice(0, hit[0])}<mark>{p.source_text.slice(hit[0], hit[1])}</mark>{p.source_text.slice(hit[1])}</>
-              : p.source_text}
-          </pre>
+          <pre>{p.source_text}</pre>
         </div>
 
         <div className="card rows">
@@ -151,8 +136,7 @@ export default function PolicyReview() {
             {rows.map((r, i) => {
               const fails = failuresFor(r.seq)
               return (
-                <div key={i} className={`row-edit ${selected === i ? 'selected' : ''} ${fails.length ? 'failing' : ''}`}
-                     onFocus={() => setSelected(i)} onClick={() => setSelected(i)}>
+                <div key={i} className={`row-edit ${fails.length ? 'failing' : ''}`}>
                   <div className="row-line">
                     <strong>#{i + 1}</strong>
                     <label>{isPyt ? 'above' : 'more than'}

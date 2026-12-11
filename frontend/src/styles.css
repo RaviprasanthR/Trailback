@@ -110,10 +110,8 @@ select { font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-
 .checks ul { margin: 6px 0 0; }
 .review { display: grid; grid-template-columns: minmax(280px, 2fr) 3fr; gap: 16px; align-items: start; }
 .source pre { white-space: pre-wrap; font-family: inherit; font-size: 13px; line-height: 1.6; margin: 0; max-height: 70vh; overflow: auto; }
-.source mark { background: var(--amber-bg); color: inherit; outline: 1px solid var(--amber); }
 .row-list { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .row-edit { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; display: grid; gap: 6px; }
-.row-edit.selected { border-color: var(--blue); }
 .row-edit.failing { border-color: var(--red); background: var(--red-bg); }
 .row-line { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .row-line input[type=number] { width: 90px; }
