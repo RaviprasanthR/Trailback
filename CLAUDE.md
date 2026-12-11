@@ -36,13 +36,12 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 - 001 done: `backend/engine/` (types, timing, pricing, checks), `backend/seed/policies.json` (30 suppliers + PYT fee rows, active v1), `backend/tests/` (124 tests; loaders in `tests/conftest.py` read `data/` and the seed). All tasks T001–T024 marked done.
 - Run: `cd backend && .venv/Scripts/python -m pytest -q` (venv: `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`).
 - Gotcha fixed: subtract datetimes in UTC (same-tzinfo subtraction ignores DST) — `engine/timing.py`.
-- 003 done: `app/policies.py` (versions, rows, checks, approve/reject, suppliers), `app/extract.py` (file reading, OpenAI structured call, retry), `prompts/*.v1.md`, `eval/` (run_eval + traps); screens Suppliers, PolicyReview, PytPolicy. Dev DB recreated and reseeded; it now holds SUP-299 v1 (manual, active) and a rejected SUP-101 v2 from the walkthrough.
+- 003 done: `app/policies.py` (versions, rows, checks, approve/reject, suppliers), `app/extract.py` (file reading, OpenAI structured call, retry), `prompts/*.v2.md` (numbers copied as written; `to_rows` converts), `eval/` (run_eval + traps; model choice in `docs/decisions/llm-model-choice.md`: gpt-6-luna); screens Suppliers, PolicyReview, PytPolicy. Dev DB recreated and reseeded; it now holds SUP-299 v1 (manual, active) and a rejected SUP-101 v2 from the walkthrough.
 - API layout: `app/main.py` holds the login and error handlers only; endpoints are routers in `app/routes/` (`requests.py`: requests and refunds; `policies.py`: suppliers and policy versions).
 - Gotchas: saving rows deletes the old ones first (flush) because of the (policy, seq) unique key; the chrome-devtools `fill` on a multi-line textarea doesn't fire React's onChange (use a native setter + input event).
 
 ## Next
 
-1. Merge the follow-ups: `fix-category-lock` (category locked once decided), `env-file` (settings from `backend/.env` via python-dotenv; no default model; LLM cost dropped), `basic-auth` (HTTP Basic on every /api call, `TRAILBACK_USER`/`TRAILBACK_PASSWORD`; built on `env-file`).
-2. The user runs the eval (`python -m eval.run_eval --model <m>`) and picks `OPENAI_MODEL`.
-3. The full README, only when the user says so.
+1. Merge `fix-review-findings` (code review: upload names kept to a base name, extraction off the event loop, rupee rounding, zero-refund reply, empty CSV, paise in the amount box, stale error, copied file, stray file).
+2. The full README, only when the user says so.
 - Local run: Postgres via `docker compose up -d db` (port **55432**); port 8000 is taken here, so `uvicorn app.main:app --port 8010` (no `--reload`: it misses changes on this drive) and `API_URL=http://localhost:8010 npx vite`.
