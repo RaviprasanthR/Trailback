@@ -17,7 +17,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <header className="top">
-        <strong>Trailback</strong>
+        <strong className="brand">Trailback</strong>
         <nav>
           <NavLink to="/" end>Requests</NavLink>
           <NavLink to="/refunds">Refunds</NavLink>
