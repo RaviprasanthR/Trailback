@@ -187,6 +187,6 @@ export interface PolicyDetail {
   approved_at: string | null
   rows: PolicyRow[]
   checks: { ok: boolean; failures: { seq: number | null; message: string }[] }
-  extraction: { outcome: string; error?: string; model?: string; prompt_version?: string; cost_usd?: string; attempts?: number } | null
+  extraction: { outcome: string; error?: string; model?: string; prompt_version?: string; attempts?: number } | null
   audit: { action: string; before: unknown; after: unknown; reason: string | null; actor: string; at: string }[]
 }

@@ -152,7 +152,7 @@ def draft_rows(session: Session, p: SupplierPolicy, extractor) -> None:
         audit(session, "policy", str(p.id), "extracted", None,
               {"outcome": "skipped", "error": "LLM not configured: enter the rows by hand."})
         return
-    from .extract import ExtractionFailed, cost_usd
+    from .extract import ExtractionFailed
     supplier = get_supplier(session, p.supplier_id)
     is_pyt = p.supplier_id == PYT
     call = {"model": extractor.model, "prompt_version": extractor.prompt_version(is_pyt)}
@@ -165,7 +165,7 @@ def draft_rows(session: Session, p: SupplierPolicy, extractor) -> None:
         usage, attempts = getattr(e, "usage", {"input_tokens": 0, "output_tokens": 0}), getattr(e, "attempts", 1)
         outcome = {"outcome": "failed", "error": getattr(e, "reason", None) or getattr(e, "message", str(e))}
     audit(session, "policy", str(p.id), "extracted", None,
-          to_json({**outcome, **call, "attempts": attempts, **usage, "cost_usd": cost_usd(extractor.model, usage)}))
+          to_json({**outcome, **call, "attempts": attempts, **usage}))
 
 
 def copy_version(session: Session, policy_id: int) -> dict:
@@ -276,14 +276,10 @@ def versions(session: Session, supplier_id: str) -> list[dict]:
     out = []
     for p in session.scalars(select(SupplierPolicy).where(SupplierPolicy.supplier_id == supplier_id)
                              .order_by(SupplierPolicy.version_no.desc())):
-        costs = session.scalars(select(AuditEvent.after).where(AuditEvent.entity == "policy",
-                                                               AuditEvent.entity_id == str(p.id),
-                                                               AuditEvent.action == "extracted"))
-        cost = sum((Decimal(str(a.get("cost_usd") or 0)) for a in costs), Decimal(0))
         out.append(to_json({"id": p.id, "version_no": p.version_no, "status": p.status,
                             "source_filename": p.source_filename, "created_by": p.created_by,
                             "created_at": p.created_at, "approved_by": p.approved_by, "approved_at": p.approved_at,
-                            "reviewer_note": p.reviewer_note, "cost_usd": cost if cost else None}))
+                            "reviewer_note": p.reviewer_note}))
     return out
 
 

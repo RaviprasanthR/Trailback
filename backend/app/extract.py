@@ -64,11 +64,6 @@ class ExtractionFailed(Exception):
         self.reason, self.attempts, self.usage = reason, attempts, usage
 
 
-def cost_usd(model: str, usage: dict) -> Decimal | None:
-    price = config.PRICES_USD_PER_M.get(model)
-    if price is None:
-        return None
-    return (usage["input_tokens"] * Decimal(str(price[0])) + usage["output_tokens"] * Decimal(str(price[1]))) / 1_000_000
 
 
 def to_rows(answer: Extraction) -> tuple[str, list[dict]]:

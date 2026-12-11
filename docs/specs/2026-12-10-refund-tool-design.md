@@ -142,7 +142,7 @@ Requests, refunds, audit
 | `cancellation_requests` | request_id, booking_id, requested_at (timestamptz), scope (ALL or component ids), reason, reason_category, status (`open` / `decided` / `duplicate`) |
 | `refunds` | **one row per decided request.** request_id (PK, FK), booking_id, paid_inr, supplier_charges_inr, pyt_fee_inr, calculated_refund_inr, calculated_credit_note_inr, settlement_mode (`credit_note` / `bank_transfer` / `upi` / `card_reversal`), final_amount_inr (negative = customer owes), override_reason, breakdown (JSONB: item lines, flags, policy versions used), settlement_status (`pending` / `settled`), settlement_ref, settled_by, settled_at, created_at |
 | `credit_notes` | **one row per credit note.** id (the credit note number), request_id (unique), booking_id, customer (name; the data has no customer id), amount_inr, expires_on (issue + 12 months), created_at. Separate so a future checkout service can read a customer's credit without knowing about refunds. |
-| `audit_events` | id, entity, entity_id, action, before (JSONB), after (JSONB), reason, actor, at. Also holds each LLM call: model, prompt version, tokens, cost and the raw reply. |
+| `audit_events` | id, entity, entity_id, action, before (JSONB), after (JSONB), reason, actor, at. Also holds each LLM call: model, prompt version, tokens and the raw reply. |
 
 Example (CR-9010): calculated refund ₹9,099, calculated credit note ₹14,176 → `bank_transfer`, final ₹54,809, override_reason "Patong waived the ₹45,710 hotel charge after call, ref 4471", `pending` → appears under **To pay**.
 
@@ -314,7 +314,7 @@ Integrity rules the diagram can't show:
 | 4 | Determinism | Temperature 0, pinned model id, fixed prompt version, recorded on the call's audit event. Output can still vary a little, which is why it is a draft a person approves. |
 | 5 | Prompt injection | The policy text goes in a delimited block marked as data; the system prompt says instructions inside it are content. No tools, no DB access. Every row must quote text that exists in the file, so invented rows fail the checks. |
 | 6 | Prompt versioning | Prompts live in the repo (`prompts/extract_supplier_policy.v1.md`, `prompts/extract_pyt_policy.v1.md`); a change is a new file. |
-| 7 | Cost | Tokens from the API response and cost from a small price table in config are written to the call's audit event and shown on the policy version. |
+| 7 | Usage | Tokens from the API response are written to the call's audit event. |
 | 8 | Evaluation | Eval set: the 30 data-pack policies with hand-written expected rows, plus a few traps (an injection line, a missing charge, a USD fee on an INR contract). A script scores schema pass, rows matching expected, flags raised where expected, injection ignored. Run on every prompt or model change; the model is the cheapest one that passes, pinned in config. |
 | 9 | PII | Policies are commercial terms; no PII detection is built. *Shortcut: add redaction before the call if uploads could contain personal data.* |
 | 10 | Fallback | Missing key, API error or timeout (one retry), or two parse failures: an empty draft opens for manual entry, with the text alongside. Seeded policies are active fixtures, so all requests price with no LLM. |
@@ -368,7 +368,7 @@ Principle: **the AI drafts the rows, a person checks and approves them, the engi
   - One row per supplier: name, id, service type, contract currency, active version (or "none"), draft waiting (if any), updated.
   - A count of drafts waiting for review sits at the top and works as a filter. Other filters: service type, search.
   - Actions: "Add supplier", and per row "New policy version".
-  - Expanding a row shows its versions, newest first: version, status, source file, created by, approved by and when, reviewer note, LLM cost. A draft opens the review screen editable; other versions open read-only.
+  - Expanding a row shows its versions, newest first: version, status, source file, created by, approved by and when, reviewer note. A draft opens the review screen editable; other versions open read-only.
 ```
 ┌ Suppliers                          [1 draft waiting]    [+ Add supplier] ┐
 │ Search… · Service type ▾                                                 │

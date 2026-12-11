@@ -38,7 +38,7 @@ then `.venv/Scripts/python -m app.seed`.
 
 Extraction eval (calls the real model; sends the sample policy texts to OpenAI):
 `.venv/Scripts/python -m eval.run_eval [--model <model>]` scores the 30 sample policies plus three traps
-(prompt injection, missing charge, foreign-currency fee), prints cost, and exits 1 below the thresholds
+(prompt injection, missing charge, foreign-currency fee), prints tokens used, and exits 1 below the thresholds
 (schema 100 %, rows 90 %, injection 100 %).
 
 Screens: requests list (live amounts, flags, CSV export) → request screen (timeline, items with policy quotes and

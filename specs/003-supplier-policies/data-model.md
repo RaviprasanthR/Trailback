@@ -15,7 +15,7 @@ Files: `backend/storage/policies/<policy id>/<source_filename>` holds an uploade
 |---|---|---|
 | supplier | `added` | — / supplier fields |
 | policy | `created` | — / {version_no, source_filename, copied_from?} |
-| policy | `extracted` | — / {model, prompt_version, input_tokens, output_tokens, cost_usd, outcome: ok \| failed \| skipped, error?, attempts} |
+| policy | `extracted` | — / {model, prompt_version, input_tokens, output_tokens, outcome: ok \| failed \| skipped, error?, attempts} |
 | policy | `rows_saved` | {cutoff_unit, rows} / {cutoff_unit, rows} |
 | policy | `note_changed` | {reviewer_note} / {reviewer_note} |
 | policy | `approved` | {status: draft} / {status: active, replaced: previous id?, items_linked: n} |

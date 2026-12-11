@@ -14,7 +14,5 @@ USER = os.environ.get("TRAILBACK_USER", "Support agent")  # the one user: actor 
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")  # optional: without it, drafts open empty for manual rows
 OPENAI_MODEL = os.environ.get("OPENAI_MODEL")  # not chosen yet: pin the cheapest model that passes eval.run_eval
 LLM_TIMEOUT_S = 60
-# shortcut: hand-entered prices (USD per million input, output tokens); update when the pinned model or its price changes
-PRICES_USD_PER_M = {"gpt-4.1-mini": (0.40, 1.60), "gpt-4.1": (2.00, 8.00), "gpt-4o-mini": (0.15, 0.60)}
 STORAGE_DIR = os.environ.get("STORAGE_DIR", os.path.join(os.path.dirname(os.path.dirname(__file__)), "storage"))
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024

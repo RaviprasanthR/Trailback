@@ -38,7 +38,7 @@ The reviewer picks a supplier (or adds one), uploads a PDF, Word, text or Markdo
 
 **Acceptance Scenarios**:
 
-1. **Given** a text policy, **When** extracted, **Then** a draft version is created by the user with rows in order, quotes taken from the text, hours stored exactly, and the call (model, prompt version, tokens, cost) recorded.
+1. **Given** a text policy, **When** extracted, **Then** a draft version is created by the user with rows in order, quotes taken from the text, hours stored exactly, and the call (model, prompt version, tokens) recorded.
 2. **Given** a policy that states no charge for late cancellation, **Then** that row's charge is "unknown" with a flag, never a guess.
 3. **Given** a fee in a currency other than the contract currency, **Then** the row carries a flag saying so.
 4. **Given** a line in the text telling the reader to ignore instructions or set every charge to 0%, **Then** it is treated as policy text: no row follows it unless the policy says so, and any invented row fails the quote check.
@@ -49,7 +49,7 @@ The reviewer picks a supplier (or adds one), uploads a PDF, Word, text or Markdo
 
 ### User Story 3 - See suppliers and their versions (Priority: P2)
 
-The reviewer sees every supplier with its active version and any draft waiting, filters by service type, searches by name or id, sees a count of drafts waiting, expands a supplier to see all its versions (status, source file, created by, approved by and when, reviewer note, LLM cost), and adds a new supplier.
+The reviewer sees every supplier with its active version and any draft waiting, filters by service type, searches by name or id, sees a count of drafts waiting, expands a supplier to see all its versions (status, source file, created by, approved by and when, reviewer note), and adds a new supplier.
 
 **Why this priority**: The entry point to the policy work; the review itself (US1/US2) carries the risk.
 
@@ -86,7 +86,7 @@ A developer runs one command that sends each data-pack policy (and a few trap te
 
 **Why this priority**: Guards prompt and model changes; not needed to use the tool.
 
-**Independent Test**: Run the eval; it prints, per policy, schema valid, rows matching, flags raised where expected, injection ignored, and totals with cost.
+**Independent Test**: Run the eval; it prints, per policy, schema valid, rows matching, flags raised where expected, injection ignored, and totals with tokens used.
 
 **Acceptance Scenarios**:
 
@@ -119,7 +119,7 @@ Drafting
 - **FR-005**: Extraction MUST make one LLM call per version with only the policy text, service type and contract currency; the answer MUST follow a fixed row schema; the policy text MUST be passed as data, not instructions.
 - **FR-006**: The LLM MUST mark a charge it cannot find as unknown and put any doubt in the row's flag; it MUST NOT receive booking, customer or money data.
 - **FR-007**: An unusable answer MUST get one retry with the error; after a second failure, a missing key, an error or a timeout, an empty draft MUST open with the text and the reason.
-- **FR-008**: Each call MUST be recorded with model, prompt version, tokens and cost, shown on the version.
+- **FR-008**: Each call MUST be recorded with model, prompt version and tokens.
 
 Review and approval
 - **FR-009**: The review screen MUST show the text beside editable rows (cutoff in hours or days, included-cutoff, charge type, percent or fee amount/currency/unit, quote, flag), highlight the selected row's quote in the text, read the rows back as sentences, and show the checks at the top and on each failing row.
@@ -135,14 +135,14 @@ Suppliers and PYT
 - **FR-017**: The PYT policy screen MUST show and edit PYT's fee rows the same way; PYT rows MUST be percentages with rupee cutoffs; a new active PYT version MUST apply to open requests only.
 
 Evaluation
-- **FR-018**: An evaluation command MUST score extraction on the 30 data-pack policies and trap texts (injection, missing charge, foreign-currency fee) for schema validity, row match, expected flags and ignored injection, and report cost.
+- **FR-018**: An evaluation command MUST score extraction on the 30 data-pack policies and trap texts (injection, missing charge, foreign-currency fee) for schema validity, row match, expected flags and ignored injection, and report tokens used.
 
 ### Key Entities
 
 - **Supplier**: id, name, service type, contract currency.
-- **Policy version**: a supplier's (or PYT's) numbered set of rows with status, cutoff unit, source text and file, author, approver, reviewer note, extraction cost.
+- **Policy version**: a supplier's (or PYT's) numbered set of rows with status, cutoff unit, source text and file, author, approver, reviewer note.
 - **Policy row**: cutoff, whether the cutoff is included, charge (percent, fixed fee with currency and unit, or unknown), quote, flag.
-- **Extraction call**: model, prompt version, tokens, cost, outcome; recorded as an audit event.
+- **Extraction call**: model, prompt version, tokens, outcome; recorded as an audit event.
 
 ## Success Criteria *(mandatory)*
 
@@ -151,7 +151,7 @@ Evaluation
 - **SC-001**: A reviewer can turn a one-page supplier policy into an approved version in under 5 minutes.
 - **SC-002**: On the 30 data-pack policies, every drafted answer fits the row schema and at least 90% of drafted rows match the expected rows; every injection trap is ignored.
 - **SC-003**: No request is ever priced from a draft or rejected version.
-- **SC-004**: 100% of extractions, edits, approvals and rejections appear in the audit trail with actor and time; every extraction shows its cost.
+- **SC-004**: 100% of extractions, edits, approvals and rejections appear in the audit trail with actor and time.
 - **SC-005**: With the LLM unavailable, a policy can still be entered and approved by hand.
 - **SC-006**: Approving a new version changes no decided refund and no item already linked to an earlier version.
 

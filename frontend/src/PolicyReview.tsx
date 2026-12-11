@@ -115,7 +115,7 @@ export default function PolicyReview() {
       {p.extraction && (
         <p className={p.extraction.outcome === 'ok' ? 'banner' : 'flag'}>
           {p.extraction.outcome === 'ok'
-            ? `Rows drafted by ${p.extraction.model} (${p.extraction.prompt_version}), cost $${p.extraction.cost_usd}. Check every row against the text.`
+            ? `Rows drafted by ${p.extraction.model} (${p.extraction.prompt_version}). Check every row against the text.`
             : `No rows drafted. ${p.extraction.error}`}
         </p>
       )}
