@@ -140,6 +140,7 @@ class CancellationRequest(Base):
     scope: Mapped[str]  # "ALL" or comma-separated component ids
     reason: Mapped[str] = mapped_column(Text)
     reason_category: Mapped[str | None]
+    case_note: Mapped[str | None] = mapped_column(Text)  # the agent's own note on the case
     status: Mapped[str] = mapped_column(server_default="open")
     booking: Mapped[Booking] = relationship()
 

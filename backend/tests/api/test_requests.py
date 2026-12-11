@@ -63,7 +63,7 @@ def test_unknown_request_is_404(client):
 @pytest.mark.parametrize("rid, category", [
     ("CR-9008", "medical"), ("CR-9018", "medical"), ("CR-9019", "medical"), ("CR-9020", "medical"),
     ("CR-9010", "bereavement"), ("CR-9006", "work"), ("CR-9014", "family_event"),
-    ("CR-9013", "better_deal"), ("CR-9007", "change_of_plans"), ("CR-9004", "change_of_plans"),
+    ("CR-9013", "better_deal"), ("CR-9007", "change_of_plans"), ("CR-9004", "personal"),
 ])
 def test_reason_category_from_keywords(client, rid, category):
     assert client.get(f"/api/requests/{rid}").json()["reason_category"] == category
@@ -83,6 +83,21 @@ def test_category_saved_on_first_view_and_edit_audited(client, session):
     event = session.query(AuditEvent).filter_by(entity_id="CR-9007", action="category_changed").one()
     assert (event.before, event.after) == ({"reason_category": "change_of_plans"}, {"reason_category": "medical"})
     assert client.patch("/api/requests/CR-9007/category", json={"reason_category": "boredom"}).status_code == 400
+
+
+def test_personal_reasons_are_not_flagged_genuine(listed):
+    assert "possible_genuine" not in listed["CR-9004"]["flags"]
+
+
+def test_case_note_saved_audited_and_cleared(client, session):
+    from app.models import AuditEvent
+    assert client.get("/api/requests/CR-9007").json()["case_note"] is None
+    res = client.patch("/api/requests/CR-9007/note", json={"note": "  Customer's father is unwell; call back Monday.  "})
+    assert res.status_code == 200 and res.json()["case_note"] == "Customer's father is unwell; call back Monday."
+    event = session.query(AuditEvent).filter_by(entity_id="CR-9007", action="note_changed").one()
+    assert (event.before, event.after) == ({"case_note": None}, {"case_note": "Customer's father is unwell; call back Monday."})
+    assert client.patch("/api/requests/CR-9007/note", json={"note": "   "}).json()["case_note"] is None
+    assert session.query(AuditEvent).filter_by(entity_id="CR-9007", action="note_changed").count() == 2
 
 
 def test_context(client):

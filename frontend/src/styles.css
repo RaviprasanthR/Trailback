@@ -66,6 +66,8 @@ blockquote { margin: 10px 0 0; padding-left: 10px; border-left: 3px solid var(--
 .side-by-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 0 24px; align-items: start; }
 .side-by-side .money { flex: 1 1 320px; }
 .side-by-side .decide { max-width: none; }
+.case-note { display: grid; gap: 4px; margin: 12px 0 8px; }
+.case-note textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
 .money .total th, .money .total td { border-top: 1px solid var(--text); font-weight: 700; padding-top: 6px; }
 .money .sub th, .money .sub td { color: var(--muted); }
 

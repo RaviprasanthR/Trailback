@@ -58,15 +58,17 @@ export default function RequestScreen() {
             <div>
               <h2>Money</h2>
               <MoneyPanel data={data} calc={calc} />
+              {(data.status === 'open' || data.refund?.settlement_status === 'pending') && (
+                <>
+                  <h2>{data.status === 'open' ? 'Decide' : 'Change the pending refund'}</h2>
+                  <DecisionForm key={data.refund?.final_amount_inr ?? 'open'} data={data} calc={calc} onSaved={load} />
+                </>
+              )}
+            </div>
+            <div>
               <h2>Genuine case</h2>
               <GenuineCase data={data} onSaved={setData} />
             </div>
-            {(data.status === 'open' || data.refund?.settlement_status === 'pending') && (
-              <div>
-                <h2>{data.status === 'open' ? 'Decide' : 'Change the pending refund'}</h2>
-                <DecisionForm key={data.refund?.final_amount_inr ?? 'open'} data={data} calc={calc} onSaved={load} />
-              </div>
-            )}
           </div>
         </>
       )}
@@ -322,12 +324,16 @@ function DecisionForm({ data, calc, onSaved }: { data: RequestDetail; calc: Calc
 /** The tool never decides goodwill: it shows the category and context; the agent changes the amount with a reason. */
 function GenuineCase({ data, onSaved }: { data: RequestDetail; onSaved: (d: RequestDetail) => void }) {
   const [error, setError] = useState('')
+  const [note, setNote] = useState(data.case_note ?? '')
   const c = data.context
-  async function change(category: string) {
+  const open = data.status === 'open'
+  async function patch(what: 'category' | 'note', body: object) {
     setError('')
     try {
-      onSaved(await api<RequestDetail>(`/requests/${data.request.request_id}/category`,
-        { method: 'PATCH', body: JSON.stringify({ reason_category: category }) }))
+      const d = await api<RequestDetail>(`/requests/${data.request.request_id}/${what}`,
+        { method: 'PATCH', body: JSON.stringify(body) })
+      onSaved(d)
+      setNote(d.case_note ?? '')
     } catch (err) {
       setError((err as Error).message)
     }
@@ -337,8 +343,8 @@ function GenuineCase({ data, onSaved }: { data: RequestDetail; onSaved: (d: Requ
       <dl>
         <dt><label htmlFor="category">Reason category</label></dt>
         <dd>
-          <select id="category" value={data.reason_category ?? ''} onChange={(e) => change(e.target.value)}
-                  disabled={data.status !== 'open'}>
+          <select id="category" value={data.reason_category ?? ''} onChange={(e) => patch('category', { reason_category: e.target.value })}
+                  disabled={!open}>
             {Object.entries(CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </dd>
@@ -346,6 +352,13 @@ function GenuineCase({ data, onSaved }: { data: RequestDetail; onSaved: (d: Requ
         <dt>Non-refundable</dt><dd>{rupees(c.non_refundable_inr)}</dd>
         <dt>Mid-trip</dt><dd>{c.mid_trip ? 'yes, the trip had started' : 'no'}</dd>
       </dl>
+      <label className="case-note">
+        Note <span className="muted">(optional)</span>
+        <textarea rows={3} maxLength={2000} value={note} disabled={!open} onChange={(e) => setNote(e.target.value)}
+                  placeholder="Anything else about this case, e.g. what the customer told you on the call" />
+      </label>
+      {open && <button type="button" disabled={note.trim() === (data.case_note ?? '')}
+                       onClick={() => patch('note', { note })}>Save note</button>}
       {error && <p className="error" role="alert">{error}</p>}
       <p className="muted">Goodwill is your call: change the final amount with a reason.</p>
     </div>

@@ -21,7 +21,7 @@
 
 9. **Flags computed in the service** from the engine result: duplicate, balance due (refund < 0), close to a deadline (a cancelled item's lead time is less than 24 h above its row's cutoff and the next row charges more), possible genuine case (category medical, bereavement or family event), no policy on file, calculation incomplete.
 
-10. **Reason category: keyword rules** — a small ordered dict in `service.py` (e.g. medical: hospital, surgery, doctor, illness, injury; bereavement: passed away, death, funeral; work: work, office, project, client; family event: wedding, family, mother, father; better deal: cheaper, better price, another agency; otherwise change of plans). Saved on first view; edits audited.
+10. **Reason category: keyword rules** — a small ordered dict in `service.py` (e.g. medical: hospital, surgery, doctor, illness, injury; bereavement: passed away, death, funeral; work: work, office, project, client; family event: wedding, family, mother, father; better deal: cheaper, better price, another agency; personal: personal; otherwise change of plans). Saved on first view; edits audited.
 
 12. **Credit note number: `CN-<request_id>`** (e.g. `CN-CR-9004`). Rationale: one credit note per request, so it is unique and readable without a sequence. Expiry = decision date + 12 months (same day; 29 Feb → 28 Feb).
 

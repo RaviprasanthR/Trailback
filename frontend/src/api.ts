@@ -137,13 +137,14 @@ export interface RequestDetail {
   refund: Refund | null
   flags: string[]
   reason_category: string | null
+  case_note: string | null
   context: { has_insurance: boolean; non_refundable_inr: Money | null; mid_trip: boolean }
   audit: AuditEvent[]
 }
 
 export const CATEGORIES: Record<string, string> = {
   medical: 'Medical', bereavement: 'Bereavement', work: 'Work', family_event: 'Family event',
-  change_of_plans: 'Change of plans', better_deal: 'Better deal',
+  change_of_plans: 'Change of plans', better_deal: 'Better deal', personal: 'Personal reasons',
 }
 
 export const FLAG_LABELS: Record<string, string> = {

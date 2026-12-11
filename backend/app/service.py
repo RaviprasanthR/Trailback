@@ -201,6 +201,7 @@ CATEGORIES = {
     "work": ("work", "office", "project", "client", "leave"),
     "family_event": ("wedding", "family", "mother", "father"),
     "better_deal": ("cheaper", "better price", "better deal", "another agency", "elsewhere"),
+    "personal": ("personal",),
 }
 OTHERWISE = "change_of_plans"
 GENUINE = ("medical", "bereavement", "family_event")
@@ -226,6 +227,18 @@ def set_category(session: Session, request_id: str, category: str) -> dict:
         req.reason_category = category
         audit(session, "request", request_id, "category_changed", {"reason_category": before},
               {"reason_category": category})
+        commit(session)
+    return request_detail(session, request_id)
+
+
+def set_note(session: Session, request_id: str, note: str) -> dict:
+    req = get_request(session, request_id, lock=True)
+    if req.status != "open":
+        raise Refused(409, f"{request_id} is {req.status}; the note can only be changed while it is open.")
+    note = note.strip() or None
+    if note != req.case_note:
+        audit(session, "request", request_id, "note_changed", {"case_note": req.case_note}, {"case_note": note})
+        req.case_note = note
         commit(session)
     return request_detail(session, request_id)
 
@@ -440,7 +453,7 @@ def request_detail(session: Session, request_id: str) -> dict:
                                  for p in b.payments]},
         "status": req.status, "duplicate_of": duplicate_of(session, req), "calculation": calc,
         "decided": refund is not None, "refund": refund_json(refund), "flags": list_flags(req, calc),
-        "reason_category": req.reason_category, "context": context(req, calc),
+        "reason_category": req.reason_category, "case_note": req.case_note, "context": context(req, calc),
         "audit": [{"entity": e.entity, "entity_id": e.entity_id, "action": e.action, "before": e.before,
                    "after": e.after, "reason": e.reason, "actor": e.actor, "at": e.at} for e in events],
     })

@@ -63,7 +63,7 @@ The agent sees refunds in tabs: To pay, To collect, Credit notes, Settled, each 
 
 ### User Story 4 - Judge genuine cases with context (Priority: P3)
 
-The request screen shows a reason category from keyword rules on the reason text (medical, bereavement, work, family event, change of plans, better deal), editable and audited, plus context: travel insurance on the booking, the non-refundable amount, whether the customer is mid-trip.
+The request screen shows a reason category from keyword rules on the reason text (medical, bereavement, work, family event, change of plans, better deal, personal reasons), editable and audited, plus context: travel insurance on the booking, the non-refundable amount, whether the customer is mid-trip.
 
 **Why this priority**: Supports goodwill judgement; the money is already right without it.
 

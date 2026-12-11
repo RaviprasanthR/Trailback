@@ -94,7 +94,7 @@ From the worked examples in `data/worked_examples.md` and PYT ops rulings.
    - Item table: status, service start (local and IST), lead time, the row applied with its source quote, FX rate and date, charge, plain-English line.
    - Money panel: paid (payments, minus earlier decided refunds as a separate line), kept, supplier charges, PYT fee (slabs shown), refund, credit note, balance due.
    - **Blocked item** (supplier's policy still in draft, or no FX rate for the fee currency): no charge, only the reason. The totals are marked **calculation incomplete**, and Decide requires a final amount and a reason.
-   - **Genuine-case panel**: reason category (medical, bereavement, work, family event, change of plans, better deal), set by keyword rules on the reason text and editable (saved on `cancellation_requests.reason_category`, audited). Context: travel insurance on the booking, the non-refundable amount, whether the customer is mid-trip. The tool never decides goodwill; the user does, by changing the final amount with a reason.
+   - **Genuine-case panel**: reason category (medical, bereavement, work, family event, change of plans, better deal, personal reasons), set by keyword rules on the reason text and editable (saved on `cancellation_requests.reason_category`, audited). Context: travel insurance on the booking, the non-refundable amount, whether the customer is mid-trip. The tool never decides goodwill; the user does, by changing the final amount with a reason. An optional note holds anything else the agent learns about the case (saved on `cancellation_requests.case_note`, audited, editable while open).
    - **Decide**: pick the settlement: `credit_note` (PYT fee waived), `bank_transfer`, `upi` or `card_reversal`. The final amount is prefilled with the calculated one; changing it needs a reason (e.g. "Patong waived the hotel charge, ref 4471"). `credit_note` needs a final amount above zero. Saving, in one transaction: writes the `refunds` row with the breakdown, sets the request to `decided`, sets `is_active = false` on each item it cancelled, and writes an audit event. A credit note also creates its `credit_notes` row and is settled at once; a final amount of ₹0 is settled at once. While a refund is still pending, the settlement mode, final amount and reason can be changed (audited, on the stored calculation). Once settled, it is locked.
    - **Duplicate**: shown as "duplicate of CR-xxxx" with no money panel and no Decide.
    - Audit trail: every event on the request, its refund and its credit note.
@@ -138,7 +138,7 @@ storage/policies/PYT/v1/pyt-cancellation-policy.txt   ← pasted text is saved a
 Requests, refunds, audit
 | Table | Columns |
 |---|---|
-| `cancellation_requests` | request_id, booking_id, requested_at (timestamptz), scope (ALL or component ids), reason, reason_category, status (`open` / `decided` / `duplicate`) |
+| `cancellation_requests` | request_id, booking_id, requested_at (timestamptz), scope (ALL or component ids), reason, reason_category, case_note, status (`open` / `decided` / `duplicate`) |
 | `refunds` | **one row per decided request.** request_id (PK, FK), booking_id, paid_inr, supplier_charges_inr, pyt_fee_inr, calculated_refund_inr, calculated_credit_note_inr, settlement_mode (`credit_note` / `bank_transfer` / `upi` / `card_reversal`), final_amount_inr (negative = customer owes), override_reason, breakdown (JSONB: item lines, flags, policy versions used), settlement_status (`pending` / `settled`), settlement_ref, settled_by, settled_at, created_at |
 | `credit_notes` | **one row per credit note.** id (the credit note number), request_id (unique), booking_id, customer (name; the data has no customer id), amount_inr, expires_on (issue + 12 months), created_at. Separate so a future checkout service can read a customer's credit without knowing about refunds. |
 | `audit_events` | id, entity, entity_id, action, before (JSONB), after (JSONB), reason, actor, at. Also holds each LLM call: model, prompt version, tokens and the raw reply. |
@@ -244,6 +244,7 @@ erDiagram
         text scope "ALL or component ids"
         text reason
         text reason_category
+        text case_note
         text status "open decided duplicate"
     }
     REFUND {

@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from .. import config, service
@@ -81,6 +81,15 @@ def settle(request_id: str, body: Settlement, session: Session = Depends(get_ses
 
 class Category(BaseModel):
     reason_category: str
+
+
+class Note(BaseModel):
+    note: str = Field(max_length=2000)
+
+
+@router.patch("/requests/{request_id}/note")
+def change_note(request_id: str, body: Note, session: Session = Depends(get_session)):
+    return service.set_note(session, request_id, body.note)
 
 
 @router.patch("/requests/{request_id}/category")

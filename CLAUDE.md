@@ -38,13 +38,11 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 - Gotcha fixed: subtract datetimes in UTC (same-tzinfo subtraction ignores DST) — `engine/timing.py`.
 - 003 done: `app/policies.py` (versions, rows, checks, approve/reject, suppliers), `app/extract.py` (file reading, OpenAI structured call, retry), `prompts/*.v2.md` (numbers copied as written; `to_rows` converts), `eval/` (run_eval + traps; model choice in `docs/decisions/llm-model-choice.md`: gpt-6-luna); screens Suppliers, PolicyReview, PytPolicy. Dev DB recreated and reseeded; it now holds SUP-299 v1 (manual, active) and a rejected SUP-101 v2 from the walkthrough.
 - API layout: `app/main.py` holds the login and error handlers only; endpoints are routers in `app/routes/` (`requests.py`: requests and refunds; `policies.py`: suppliers and policy versions).
+- Schema changes: no migrations (create_all only). An existing DB needs `ALTER TABLE ... ADD COLUMN` or a reset; the dev DB got `case_note` that way.
 - Gotchas: saving rows deletes the old ones first (flush) because of the (policy, seq) unique key; the chrome-devtools `fill` on a multi-line textarea doesn't fire React's onChange (use a native setter + input event).
 
 ## Next
 
-1. Merge `fix-review-findings` (code review: upload names kept to a base name, extraction off the event loop, rupee rounding, zero-refund reply, empty CSV, paise in the amount box, stale error, copied file, stray file).
-2. Merge `request-list-filters` (from `fix-review-findings`): request list search (request, booking, customer), status/flag/settlement filters and column sorting, kept in the URL; logic in `frontend/src/requestFilter.ts`.
-3. Merge `remove-customer-reply` (from `request-list-filters`): the customer reply text is gone from the request screen, the API (`explanation` field, `service.explain`) and the docs; the genuine-case card stands alone.
-4. Merge `decide-beside-money` (from `remove-customer-reply`): Decide sits to the right of Money and Genuine case (one column on narrow screens); the Reason box shows only when the amount differs from the calculated one or the calculation is incomplete.
-5. The full README, only when the user says so.
+1. Merge `refactor` (one branch for all follow-up changes): the nine code-review fixes; request list search, filters and sorting (`frontend/src/requestFilter.ts`, kept in the URL); customer reply text removed (API, screen, docs); request screen with Money then Decide on the left and Genuine case on the right; Reason shown only when the amount differs or the calculation is incomplete; "Personal reasons" category; optional case note (`cancellation_requests.case_note`, `PATCH /api/requests/{id}/note`, audited, open only).
+2. The full README, only when the user says so.
 - Local run: Postgres via `docker compose up -d db` (port **55432**); port 8000 is taken here, so `uvicorn app.main:app --port 8010` (no `--reload`: it misses changes on this drive) and `API_URL=http://localhost:8010 npx vite`.

@@ -24,7 +24,7 @@ Tables as in design doc A7 (the reference). Types and constraints below are what
 
 | Table | Key columns and constraints |
 |---|---|
-| `cancellation_requests` | `request_id` PK; `booking_id` FK; `requested_at` timestamptz; `scope` text ("ALL" or comma-separated ids); `reason` text; `reason_category` null; `status` in open/decided/duplicate, default open |
+| `cancellation_requests` | `request_id` PK; `booking_id` FK; `requested_at` timestamptz; `scope` text ("ALL" or comma-separated ids); `reason` text; `reason_category` null; `case_note` text null (agent's note, audited); `status` in open/decided/duplicate, default open |
 | `refunds` | `request_id` PK FK (one per request); `booking_id` FK; `paid_inr`, `supplier_charges_inr`, `pyt_fee_inr`, `calculated_refund_inr`, `calculated_credit_note_inr` numeric(12,2); `settlement_mode` in credit_note/bank_transfer/upi/card_reversal; `final_amount_inr` numeric(12,2) (negative = customer owes); `override_reason` null; `breakdown` JSONB not null; `settlement_status` in pending/settled; `settlement_ref`, `settled_by`, `settled_at` null; `created_at` |
 | `credit_notes` | `id` PK (`CN-<request_id>`); `request_id` unique FK; `booking_id` FK; `customer`; `amount_inr` numeric(12,2) > 0; `expires_on` date; `created_at` |
 | `audit_events` | `id` PK; `entity` (request/refund/credit_note/policy); `entity_id`; `action`; `before`, `after` JSONB null; `reason` null; `actor` not null; `at` timestamptz default now |
