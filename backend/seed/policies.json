@@ -1,0 +1,852 @@
+{
+ "suppliers": {
+  "SUP-101": {
+   "name": "Chao Phraya Riverside Hotel, Bangkok",
+   "service_type": "hotel",
+   "contract_currency": "THB",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 259200,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "Free cancellation until 3 days before check-in.",
+     "flag": null
+    },
+    {
+     "seq": 2,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Cancellations made within 3 days of check-in are charged 100% of the booking value.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-102": {
+   "name": "Patong Sands Resort, Phuket",
+   "service_type": "hotel",
+   "contract_currency": "THB",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 604800,
+     "includes_cutoff": false,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "Cancellations more than 7 days prior to arrival: no charge.",
+     "flag": null
+    },
+    {
+     "seq": 2,
+     "cutoff": 259200,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 50,
+     "source_quote": "Cancellations between 7 and 3 days prior to arrival: 50% of the booking value.",
+     "flag": null
+    },
+    {
+     "seq": 3,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Cancellations less than 3 days prior to arrival, or no-show: 100% of the booking value.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-103": {
+   "name": "Ao Nang Cliffside Villas, Krabi",
+   "service_type": "hotel",
+   "contract_currency": "THB",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 864000,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "No charge if cancelled 10 or more days before arrival.",
+     "flag": null
+    },
+    {
+     "seq": 2,
+     "cutoff": 432000,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 50,
+     "source_quote": "Cancellations 5 to 9 days before arrival: 50% of the booking value.",
+     "flag": null
+    },
+    {
+     "seq": 3,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Less than 5 days before arrival: 100%.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-104": {
+   "name": "Marina Bayfront Hotel, Singapore",
+   "service_type": "hotel",
+   "contract_currency": "SGD",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 259200,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "Bookings can be cancelled free of charge up to 72 hours before check-in (check-in time 15:00 local).",
+     "flag": null
+    },
+    {
+     "seq": 2,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Thereafter the full stay is non-refundable.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-105": {
+   "name": "Orchard Boutique Stays, Singapore",
+   "service_type": "hotel",
+   "contract_currency": "SGD",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": "“Travel date” read as the hotel check-in date (PYT ops ruling).",
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 604800,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "Free cancellation up to 7 days before the travel date.",
+     "flag": "'travel date' is not defined; read as the check-in date"
+    },
+    {
+     "seq": 2,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "After that, 100% of the booking amount will be charged.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-106": {
+   "name": "Ubud Jungle Retreat, Bali",
+   "service_type": "hotel",
+   "contract_currency": "USD",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Non-refundable rate.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-107": {
+   "name": "Seminyak Shore Hotel, Bali",
+   "service_type": "hotel",
+   "contract_currency": "USD",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 432000,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "Free cancellation up to 5 days before check-in.",
+     "flag": null
+    },
+    {
+     "seq": 2,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Cancellations within 5 days of check-in are charged 100%.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-108": {
+   "name": "Hotel Rive Gauche, Paris",
+   "service_type": "hotel",
+   "contract_currency": "EUR",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 1209600,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "Free cancellation until 14 days before arrival.",
+     "flag": null
+    },
+    {
+     "seq": 2,
+     "cutoff": 604800,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 30,
+     "source_quote": "From 13 to 7 days before arrival: 30% of the total stay.",
+     "flag": null
+    },
+    {
+     "seq": 3,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Less than 7 days before arrival: 100% of the total stay.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-109": {
+   "name": "Alpine Lodge Interlaken",
+   "service_type": "hotel",
+   "contract_currency": "EUR",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": "No amount given; 100% within 7 days (PYT ops ruling).",
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 604800,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "Cancellation charges apply within 7 days of arrival.",
+     "flag": "free period only implied"
+    },
+    {
+     "seq": 2,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Cancellation charges apply within 7 days of arrival.",
+     "flag": "amount not stated"
+    }
+   ]
+  },
+  "SUP-110": {
+   "name": "Canal House Inn, Amsterdam",
+   "service_type": "hotel",
+   "contract_currency": "EUR",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 172800,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "Free cancellation until 2 days before check-in.",
+     "flag": null
+    },
+    {
+     "seq": 2,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "After that, 100% of the stay is charged.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-201": {
+   "name": "Phi Phi Island Speedboat Tour",
+   "service_type": "activity",
+   "contract_currency": "THB",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 86400,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "Full refund if cancelled at least 24 hours before the tour start time.",
+     "flag": null
+    },
+    {
+     "seq": 2,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "No refund for cancellations within 24 hours of the start time.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-202": {
+   "name": "Bangkok Street Food Night Walk",
+   "service_type": "activity",
+   "contract_currency": "THB",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Non-refundable once booked.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-203": {
+   "name": "Universal Studios Singapore",
+   "service_type": "activity",
+   "contract_currency": "SGD",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": "PYT keeps no ticket-issued status; tickets count as issued at booking, so always non-refundable.",
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Tickets are non-refundable and non-exchangeable once issued.",
+     "flag": "'once issued' cannot be checked: no ticket status is recorded"
+    }
+   ]
+  },
+  "SUP-204": {
+   "name": "Night Safari Singapore",
+   "service_type": "activity",
+   "contract_currency": "SGD",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 172800,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "Free cancellation up to 48 hours before the visit.",
+     "flag": null
+    },
+    {
+     "seq": 2,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "No refund within 48 hours.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-205": {
+   "name": "Mount Batur Sunrise Trek, Bali",
+   "service_type": "activity",
+   "contract_currency": "USD",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 172800,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "Cancel 2 or more days before the trek for a full refund.",
+     "flag": null
+    },
+    {
+     "seq": 2,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 50,
+     "source_quote": "Cancellations within 2 days receive a 50% refund.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-206": {
+   "name": "Eiffel Tower Summit Access",
+   "service_type": "activity",
+   "contract_currency": "EUR",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Non-refundable.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-207": {
+   "name": "Jungfraujoch Top of Europe Excursion",
+   "service_type": "activity",
+   "contract_currency": "EUR",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 86400,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "Free cancellation until 24 hours before departure of the excursion.",
+     "flag": null
+    },
+    {
+     "seq": 2,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Afterwards 100% is charged.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-301": {
+   "name": "Siam Smooth Transfers",
+   "service_type": "transfer",
+   "contract_currency": "THB",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 86400,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "Free cancellation up to 24 hours before pickup.",
+     "flag": null
+    },
+    {
+     "seq": 2,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "fixed",
+     "fee_amount": 1500,
+     "fee_currency": "THB",
+     "fee_unit": "per_item",
+     "source_quote": "Cancellations within 24 hours of pickup: THB 1,500 per transfer.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-302": {
+   "name": "Lion City Airport Limo",
+   "service_type": "transfer",
+   "contract_currency": "SGD",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 43200,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "Free cancellation until 12 hours before pickup.",
+     "flag": null
+    },
+    {
+     "seq": 2,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "No refund thereafter.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-303": {
+   "name": "Bali Island Drivers",
+   "service_type": "transfer",
+   "contract_currency": "USD",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "calendar_days",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 1,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "No charge if cancelled at least 1 day before the transfer date.",
+     "flag": null
+    },
+    {
+     "seq": 2,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Same-day cancellations are charged in full.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-304": {
+   "name": "EuroShuttle Transfers",
+   "service_type": "transfer",
+   "contract_currency": "EUR",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 172800,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "Free cancellation up to 48 hours before pickup; 100% charge thereafter.",
+     "flag": null
+    },
+    {
+     "seq": 2,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Free cancellation up to 48 hours before pickup; 100% charge thereafter.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-401": {
+   "name": "Thai AirAsia (Saver fare)",
+   "service_type": "flight",
+   "contract_currency": "THB",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Saver fares are non-refundable.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-402": {
+   "name": "Singapore Airlines (Lite fare)",
+   "service_type": "flight",
+   "contract_currency": "SGD",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "fixed",
+     "fee_amount": 200,
+     "fee_currency": "SGD",
+     "fee_unit": "per_passenger",
+     "source_quote": "Cancellation before departure: SGD 200 per passenger.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-403": {
+   "name": "Emirates (Saver fare)",
+   "service_type": "flight",
+   "contract_currency": "INR",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": "Fee converted from USD as written.",
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "fixed",
+     "fee_amount": 150,
+     "fee_currency": "USD",
+     "fee_unit": "per_passenger",
+     "source_quote": "Refundable before departure subject to a cancellation fee of USD 150 per passenger.",
+     "flag": "fee currency USD differs from contract currency INR"
+    }
+   ]
+  },
+  "SUP-404": {
+   "name": "Lufthansa (Flex fare)",
+   "service_type": "flight",
+   "contract_currency": "EUR",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 86400,
+     "includes_cutoff": false,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "Fully refundable if cancelled more than 24 hours before departure.",
+     "flag": null
+    },
+    {
+     "seq": 2,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "fixed",
+     "fee_amount": 120,
+     "fee_currency": "EUR",
+     "fee_unit": "per_passenger",
+     "source_quote": "Within 24 hours of departure: EUR 120 per passenger.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-405": {
+   "name": "IndiGo (Flexi fare)",
+   "service_type": "flight",
+   "contract_currency": "INR",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 259200,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 0,
+     "source_quote": "Free cancellation up to 72 hours before departure.",
+     "flag": null
+    },
+    {
+     "seq": 2,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "fixed",
+     "fee_amount": 3500,
+     "fee_currency": "INR",
+     "fee_unit": "per_passenger",
+     "source_quote": "Within 72 hours: INR 3,500 per passenger.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-406": {
+   "name": "Air India Express (Value fare)",
+   "service_type": "flight",
+   "contract_currency": "INR",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Value fares are non-refundable.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-407": {
+   "name": "KLM (Standard fare)",
+   "service_type": "flight",
+   "contract_currency": "EUR",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": null,
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "fixed",
+     "fee_amount": 75,
+     "fee_currency": "EUR",
+     "fee_unit": "per_passenger",
+     "source_quote": "Refundable before departure with a cancellation fee of EUR 75 per passenger.",
+     "flag": null
+    }
+   ]
+  },
+  "SUP-501": {
+   "name": "VisaEase Services",
+   "service_type": "visa",
+   "contract_currency": "INR",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": "No submission status is recorded; always non-refundable (PYT ops ruling).",
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Visa fees and service charges are non-refundable once the application is submitted.",
+     "flag": "'once submitted' cannot be checked: no application status is recorded"
+    }
+   ]
+  },
+  "SUP-601": {
+   "name": "TravelSure Insurance",
+   "service_type": "insurance",
+   "contract_currency": "INR",
+   "version_no": 1,
+   "status": "active",
+   "cutoff_unit": "seconds",
+   "reviewer_note": "No issuance status is recorded; always non-refundable (PYT ops ruling).",
+   "rules": [
+    {
+     "seq": 1,
+     "cutoff": 0,
+     "includes_cutoff": true,
+     "charge_type": "percent",
+     "charge_percent": 100,
+     "source_quote": "Policy premium is non-refundable once the policy is issued.",
+     "flag": "'once issued' cannot be checked: no policy status is recorded"
+    }
+   ]
+  }
+ },
+ "PYT": {
+  "name": "Pickyourtrail",
+  "service_type": "pyt",
+  "contract_currency": "INR",
+  "version_no": 1,
+  "status": "active",
+  "cutoff_unit": "inr",
+  "reviewer_note": null,
+  "rules": [
+   {
+    "seq": 1,
+    "cutoff": 200000,
+    "includes_cutoff": true,
+    "charge_type": "percent",
+    "charge_percent": 1,
+    "source_quote": "Above Rs 2,00,000 | 1%",
+    "flag": null
+   },
+   {
+    "seq": 2,
+    "cutoff": 100000,
+    "includes_cutoff": true,
+    "charge_type": "percent",
+    "charge_percent": 3,
+    "source_quote": "Rs 1,00,000 to Rs 2,00,000 | 3%",
+    "flag": null
+   },
+   {
+    "seq": 3,
+    "cutoff": 0,
+    "includes_cutoff": true,
+    "charge_type": "percent",
+    "charge_percent": 5,
+    "source_quote": "Up to Rs 1,00,000 | 5%",
+    "flag": null
+   }
+  ]
+ }
+}
