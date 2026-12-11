@@ -335,7 +335,8 @@ function GenuineCase({ data, onSaved }: { data: RequestDetail; onSaved: (d: Requ
       <dl>
         <dt><label htmlFor="category">Reason category</label></dt>
         <dd>
-          <select id="category" value={data.reason_category ?? ''} onChange={(e) => change(e.target.value)}>
+          <select id="category" value={data.reason_category ?? ''} onChange={(e) => change(e.target.value)}
+                  disabled={data.status !== 'open'}>
             {Object.entries(CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </dd>
