@@ -65,8 +65,8 @@ def main() -> int:
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--model", default=config.OPENAI_MODEL)
     model = args.parse_args().model
-    if not config.OPENAI_API_KEY:
-        print("OPENAI_API_KEY is not set: the eval calls the real model. Set it and run again.")
+    if not (config.OPENAI_API_KEY and model):
+        print("Set OPENAI_API_KEY and OPENAI_MODEL (or pass --model): the eval calls the real model.")
         return 2
     from openai import OpenAI
     extractor = OpenAIExtractor(OpenAI(api_key=config.OPENAI_API_KEY), model)

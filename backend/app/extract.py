@@ -120,8 +120,8 @@ class OpenAIExtractor:
 
 
 def get_extractor():
-    """FastAPI dependency: the LLM extractor, or None when no key is configured (drafts then open empty)."""
-    if not config.OPENAI_API_KEY:
+    """FastAPI dependency: the LLM extractor, or None without a key and a model (drafts then open empty)."""
+    if not (config.OPENAI_API_KEY and config.OPENAI_MODEL):
         return None
     from openai import OpenAI
     return OpenAIExtractor(OpenAI(api_key=config.OPENAI_API_KEY), config.OPENAI_MODEL)
