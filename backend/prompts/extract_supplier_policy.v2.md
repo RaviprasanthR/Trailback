@@ -12,13 +12,16 @@ Copy every number exactly as the policy writes it. Never convert units, add, sub
 the engine does all of that.
 - `cutoff` and `cutoff_unit`: the lead threshold as written. "48 hours" → 48, "hours"; "7 days" → 7, "days".
   Use "calendar_days" only when the policy counts calendar days or dates (for example "cancelled on the day
-  before arrival" → 1, "calendar_days"). Use one kind for the whole policy: hours and days together are fine,
+  before arrival" → 1, "calendar_days"; "same-day cancellations" means the policy counts calendar days). Use one kind for the whole policy: hours and days together are fine,
   calendar days never mix with hours or days.
 - A row matches when lead is more than the cutoff, or equal to it as well when `includes_cutoff` is true.
   "more than 7 days before" → 7 days, includes_cutoff false.
   "7 days or more before", "at least 7 days", "up to 7 days before" → 7 days, includes_cutoff true.
+  A charge "within 7 days" means less than 7 days, so the row before it is 7 days, includes_cutoff true.
 - Order rows from the largest cutoff to the smallest. The last row has cutoff 0 and includes_cutoff true,
-  so every cancellation before the start is covered.
+  so every cancellation before the start is covered; write 0 there even when the policy says "within 24 hours".
+- Rows cover cancellations before the start only. No-show, "after departure" or "after check-in" terms are not
+  rows of their own.
 
 Charges:
 - `percent`: the percentage as written in `percent` (0–100), and `percent_of` saying what it is: "charge"
@@ -33,6 +36,7 @@ Charges:
 Quotes and flags:
 - `source_quote`: the sentence or line the row comes from, copied word for word from the policy text.
 - `flag`: null unless there is doubt; then say it in a few plain words. Flag a row when: the charge is
-  unknown; a window is only implied; the fee currency differs from the contract currency; the policy says
-  something rows cannot express (no-shows, after the start, partial use, conditions, exceptions).
+  unknown; a window is only implied; the fee currency differs from the contract currency; the policy uses a term
+  it does not define (for example which date "travel date" means); the policy says something rows cannot
+  express (partial use, conditions, exceptions).
 - If the text is not a cancellation policy, return no rows.

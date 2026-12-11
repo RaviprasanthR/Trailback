@@ -72,14 +72,16 @@ STORED_UNIT = {"hours": "seconds", "days": "seconds", "calendar_days": "calendar
 SECONDS = {"hours": 3600, "days": 86400}
 
 
-def to_rows(answer: Extraction) -> tuple[str, list[dict]]:
+def to_rows(answer: Extraction, is_pyt: bool = False) -> tuple[str, list[dict]]:
     """Numbers as written → stored rows: hours and days to seconds, a refund % to a charge %, exact decimals.
-    ValueError when the rows mix kinds of cutoff (elapsed time, calendar days, rupees)."""
+    ValueError when the rows mix kinds of cutoff, or use rupees on a supplier (or time on PYT's fee bands)."""
     dec = lambda x: None if x is None else Decimal(str(x))  # noqa: E731
-    units = {STORED_UNIT[r.cutoff_unit] for r in answer.rows if r.cutoff} or \
-        {STORED_UNIT[r.cutoff_unit] for r in answer.rows} or {"seconds"}
+    units = {STORED_UNIT[r.cutoff_unit] for r in answer.rows if r.cutoff}  # a cutoff of 0 has no real unit
     if len(units) > 1:
         raise ValueError(f"the rows mix cutoff units ({', '.join(sorted(units))}); use one kind for the whole policy")
+    unit = units.pop() if units else ("inr" if is_pyt else "seconds")
+    if (unit == "inr") != is_pyt:
+        raise ValueError("rupee cutoffs are only for PYT's fee bands" if not is_pyt else "fee bands are in rupees")
     rows = []
     for r in answer.rows:
         percent = dec(r.percent)
@@ -89,7 +91,7 @@ def to_rows(answer: Extraction) -> tuple[str, list[dict]]:
                      "includes_cutoff": r.includes_cutoff, "charge_type": r.charge_type, "charge_percent": percent,
                      "fee_amount": dec(r.fee_amount), "fee_currency": r.fee_currency, "fee_unit": r.fee_unit,
                      "source_quote": r.source_quote, "flag": r.flag})
-    return units.pop(), rows
+    return unit, rows
 
 
 # shortcut: reasoning models only take the default temperature; extend when another such family is tried
@@ -130,7 +132,7 @@ class OpenAIExtractor:
                 msg = res.choices[0].message
                 if msg.parsed is not None and not msg.refusal:
                     try:
-                        return (*to_rows(msg.parsed), usage, attempt)
+                        return (*to_rows(msg.parsed, is_pyt), usage, attempt)
                     except ValueError as e:
                         error = str(e)
                 else:

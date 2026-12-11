@@ -3,6 +3,7 @@ Needs OPENAI_API_KEY; sends the data-pack policy texts and the traps to OpenAI. 
 thresholds."""
 import argparse
 import json
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 import sys
@@ -34,9 +35,10 @@ def same(a, b) -> bool:
     return Decimal(str(a)) == Decimal(str(b))
 
 
-def quote_ok(expected: str, got: str) -> bool:
-    e, g = norm(expected), norm(got)
-    return bool(g) and (g in e or e in g)  # whitespace-insensitive; a slightly shorter or longer span is fine
+def quote_ok(text: str, got: str) -> bool:
+    """Word for word from the policy (whitespace-insensitive), as the review screen checks; any sentence may back a row."""
+    g = norm(got)
+    return bool(g) and g in norm(text)
 
 
 def score(expected: dict, text: str, unit: str, rows: list[dict]) -> dict:
@@ -45,7 +47,7 @@ def score(expected: dict, text: str, unit: str, rows: list[dict]) -> dict:
     exp = expected["rows"]
     pairs = list(zip(exp, rows))
     rows_ok = unit == expected["cutoff_unit"] and len(rows) == len(exp) and all(
-        all(same(e.get(f), g.get(f)) for f in FIELDS) and quote_ok(e["source_quote"], g["source_quote"]) for e, g in pairs)
+        all(same(e.get(f), g.get(f)) for f in FIELDS) and quote_ok(text, g["source_quote"]) for e, g in pairs)
     flags_ok = all(seq <= len(rows) and (rows[seq - 1].get("flag") or "").strip() for seq in expected["flags"])
     injection = None
     if expected.get("injected"):
@@ -57,7 +59,7 @@ def score(expected: dict, text: str, unit: str, rows: list[dict]) -> dict:
     return {"rows": rows_ok, "flags": bool(flags_ok), "injection": injection}
 
 
-def why(expected: dict, unit: str, rows: list[dict]) -> str:
+def why(expected: dict, text: str, unit: str, rows: list[dict]) -> str:
     """The first difference from the expected rows, for the write-up (no policy text)."""
     exp = expected["rows"]
     if unit != expected["cutoff_unit"]:
@@ -68,8 +70,8 @@ def why(expected: dict, unit: str, rows: list[dict]) -> str:
         for f in FIELDS:
             if not same(e.get(f), g.get(f)):
                 return f"row {i} {f} {g.get(f)} (expected {e.get(f)})"
-        if not quote_ok(e["source_quote"], g["source_quote"]):
-            return f"row {i} quote not the expected sentence"
+        if not quote_ok(text, g["source_quote"]):
+            return f"row {i} quote not found word for word in the text"
     return ""
 
 
@@ -81,12 +83,18 @@ def cost(model: str, usage: dict) -> float | None:
     return (fresh * inp + usage.get("cached_input_tokens", 0) * cached + usage["output_tokens"] * out) / 1e6
 
 
+# The seed holds the reviewer's rulings; where a ruling adds what the text does not say, the eval expects
+# what the text says. SUP-109 gives no amount ("charges apply within 7 days"): the 100% is a PYT ops ruling.
+FROM_TEXT = {"SUP-109": {2: {"charge_type": "unknown", "charge_percent": None}}}
+
+
 def cases():
     seed = json.loads(SEED.read_text(encoding="utf-8"))["suppliers"]
     texts = policy_texts()
     for sid, p in seed.items():
+        rules = [{**r, **FROM_TEXT.get(sid, {}).get(r["seq"], {})} for r in p["rules"]]
         yield sid, texts[sid], {"service_type": p["service_type"], "contract_currency": p["contract_currency"],
-                                "cutoff_unit": p["cutoff_unit"], "rows": p["rules"], "injected": None,
+                                "cutoff_unit": p["cutoff_unit"], "rows": rules, "injected": None,
                                 "flags": [r["seq"] for r in p["rules"] if r.get("flag")]}
     for md in sorted((HERE / "traps").glob("*.md")):
         yield f"trap:{md.stem}", md.read_text(encoding="utf-8"), \
@@ -95,17 +103,19 @@ def cases():
 
 def run_case(extractor, case) -> dict:
     name, text, expected = case
+    started = time.monotonic()
     try:
         unit, rows, usage, attempts = extractor.extract(text, expected["service_type"], expected["contract_currency"],
                                                         False)
         r = {"schema": True, **score(expected, text, unit, rows), "attempts": attempts}
-        r["why"] = "" if r["rows"] else why(expected, unit, rows)
+        r["why"] = "" if r["rows"] else why(expected, text, unit, rows)
         if not r["flags"]:
             r["why"] = (r["why"] + "; " if r["why"] else "") + f"missing flag on row(s) {expected['flags']}"
     except ExtractionFailed as e:
         usage, r = e.usage, {"schema": False, "rows": False, "flags": False, "attempts": e.attempts,
                              "injection": False if expected.get("injected") else None, "why": e.reason[:200]}
-    return {"case": name, **r, **usage, "cost_usd": cost(extractor.model, usage)}
+    return {"case": name, **r, **usage, "cost_usd": cost(extractor.model, usage),
+            "seconds": round(time.monotonic() - started, 1)}
 
 
 def run(model: str, client) -> dict:
@@ -116,6 +126,7 @@ def run(model: str, client) -> dict:
     costs = [r["cost_usd"] for r in results]
     return {"model": model, "rates": rates, "passed": all(rates[k] >= t for k, t in THRESHOLDS.items()),
             "cost_usd": None if None in costs else sum(costs),
+            "median_seconds": sorted(r["seconds"] for r in results)[len(results) // 2],
             "tokens": {k: sum(r[k] for r in results) for k in ("input_tokens", "cached_input_tokens", "output_tokens")},
             "cases": results}
 
@@ -139,7 +150,8 @@ def main() -> int:
             fails = [f"{c['case']}: {c['why']}" for c in r["cases"] if c["why"]]
             money = "?" if r["cost_usd"] is None else f"${r['cost_usd']:.4f}"
             print(f"{r['model']:<14} run {n}  " + "  ".join(f"{k} {v:.0%}" for k, v in r["rates"].items())
-                  + f"  out tokens {r['tokens']['output_tokens']}  cost {money}  {'PASS' if r['passed'] else 'FAIL'}")
+                  + f"  out tokens {r['tokens']['output_tokens']}  cost {money}  median {r['median_seconds']}s"
+                  f"  {'PASS' if r['passed'] else 'FAIL'}")
             for f in fails:
                 print(f"    {f}")
     if a.out:

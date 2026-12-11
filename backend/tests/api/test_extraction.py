@@ -205,3 +205,11 @@ def test_reasoning_models_get_no_temperature(client, use):
     app.dependency_overrides[get_extractor] = lambda: OpenAIExtractor(fake, "gpt-6-luna")
     new_version(client)
     assert "temperature" not in fake.calls[0]
+
+
+def test_cutoff_units_by_policy_kind():
+    """A lone cutoff-0 row has no real unit: elapsed time for a supplier, rupees for PYT; rupees never on a supplier."""
+    only_zero = Extraction.model_validate({"rows": [row(0, "inr", 100)]})
+    assert to_rows(only_zero)[0] == "seconds" and to_rows(only_zero, is_pyt=True)[0] == "inr"
+    with pytest.raises(ValueError, match="rupee"):
+        to_rows(Extraction.model_validate({"rows": [row(50000, "inr", 1), row(0, "inr", 2)]}))
