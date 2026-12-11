@@ -176,3 +176,12 @@ def test_pyt_bands_are_edited_and_approved_like_a_supplier_policy(client, sessio
     assert pyt_fee(client, "CR-9004") != "8346"
     assert session.get(Refund, "CR-9010").breakdown["totals"]["pyt_fee"] == decided_fee  # stored at decision
     assert "PYT" not in [r["supplier_id"] for r in client.get("/api/suppliers").json()["rows"]]
+
+
+def test_labels_read_each_row_as_a_range(client):
+    draft = new_draft(client, text=KAYAK_TEXT + "\nWithin 2 hours: 100% charge.")
+    middle = {**KAYAK_ROWS[1], "cutoff": 7200, "charge_percent": 50}
+    labels = [r["label"] for r in save(client, draft["id"], [KAYAK_ROWS[0], middle, KAYAK_ROWS[1]]).json()["rows"]]
+    assert labels == ["row 1: more than 24 h before → 0% charge",
+                      "row 2: 2 h or more and 24 h or less before → 50% charge",
+                      "row 3: less than 2 h before, up to the start → 100% charge"]

@@ -135,12 +135,12 @@ export default function PolicyReview() {
                 <div key={i} className={`row-edit ${fails.length ? 'failing' : ''}`}>
                   <div className="row-line">
                     <strong>#{i + 1}</strong>
-                    <label>{isPyt ? 'above' : 'more than'}
+                    <label>{isPyt ? 'above' : 'from'}
                       <input type="number" min="0" step="any" value={r.cutoffInput}
-                             onChange={(e) => edit(i, { cutoffInput: Number(e.target.value) })} /> {suffix}
+                             onChange={(e) => edit(i, { cutoffInput: Number(e.target.value) })} /> {suffix}{!isPyt && r.cutoffInput === 0 && ' (the start)'}
                     </label>
                     {!isPyt && <label><input type="checkbox" checked={r.includes_cutoff}
-                                             onChange={(e) => edit(i, { includes_cutoff: e.target.checked })} /> or exactly</label>}
+                                             onChange={(e) => edit(i, { includes_cutoff: e.target.checked })} /> including exactly this time</label>}
                     <select aria-label="Charge type" value={r.charge_type}
                             onChange={(e) => edit(i, { charge_type: e.target.value as EditRow['charge_type'] })}>
                       <option value="percent">percent</option>

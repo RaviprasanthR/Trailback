@@ -1,6 +1,5 @@
 """Supplier and PYT policy versions: draft, review, approve, reject (design doc Part B, Part C)."""
 import re
-from dataclasses import replace
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
@@ -67,17 +66,29 @@ def run_checks(session: Session, p: SupplierPolicy):
     return check_policy(to_policy(p), p.source_text, currency, fx)
 
 
-def label(rule, unit: str) -> str:
+def span(cutoff: int, unit: str) -> str:
+    return f"{cutoff} calendar day(s)" if unit == "calendar_days" else f"{num(Decimal(cutoff) / 3600)} h"
+
+
+def label(rule, unit: str, prev=None) -> str:
+    """The row as a sentence; supplier rows give the full range, the upper end taken from the row above."""
     if unit == "inr":
         charge = f"{num(rule.charge_percent)}%" if rule.charge_type == "percent" else "charge not set"
         return f"row {rule.seq}: on the part above {inr(Decimal(rule.cutoff))} → {charge}"
-    if rule.charge_type == "unknown":  # describe the timing, say the charge is missing
-        when = describe_rule(replace(rule, charge_type="percent", charge_percent=Decimal(0)), unit)
-        return when.rsplit(" → ", 1)[0] + " → charge not set"
-    try:
-        return describe_rule(rule, unit)
-    except (AttributeError, TypeError):  # fixed fee missing amount, currency or unit: the checks say which
-        return f"row {rule.seq}: charge incomplete"
+    lower = None if rule.cutoff == 0 else (
+        f"{span(rule.cutoff, unit)} or more" if rule.includes_cutoff else f"more than {span(rule.cutoff, unit)}")
+    upper = None if prev is None else (
+        f"less than {span(prev.cutoff, unit)}" if prev.includes_cutoff else f"{span(prev.cutoff, unit)} or less")
+    when = (f"{lower} and {upper} before" if lower and upper else f"{lower} before" if lower
+            else f"{upper} before, up to the start" if upper else "any time up to the start")
+    if rule.charge_type == "unknown":
+        charge = "charge not set"
+    else:
+        try:
+            charge = describe_rule(rule, unit).rsplit(" → ", 1)[1]
+        except (AttributeError, TypeError):  # fixed fee missing amount, currency or unit: the checks say which
+            charge = "charge incomplete"
+    return f"row {rule.seq}: {when} → {charge}"
 
 
 def detail(session: Session, p: SupplierPolicy) -> dict:
@@ -90,7 +101,7 @@ def detail(session: Session, p: SupplierPolicy) -> dict:
     extraction = next((e.after for e in reversed(events) if e.action == "extracted"), None)
     rows = rows_json(p)
     for row in rows:
-        row["label"] = label(engine_rules[row["seq"]], p.cutoff_unit)
+        row["label"] = label(engine_rules[row["seq"]], p.cutoff_unit, engine_rules.get(row["seq"] - 1))
         row["quote_found"] = bool(norm(row["source_quote"])) and norm(row["source_quote"]) in text
     return to_json({
         "id": p.id, "supplier": {"supplier_id": supplier.supplier_id, "name": supplier.name,
