@@ -335,17 +335,3 @@ def list_suppliers(session: Session, q: str = "", service_type: str = "", drafts
         rows.append(row)
     waiting = sum(1 for sid, status in by if status == "draft" and sid != PYT)
     return {"drafts_waiting": waiting, "rows": rows}
-
-
-def add_supplier(session: Session, supplier_id: str, name: str, service_type: str, contract_currency: str) -> dict:
-    fields = {"supplier_id": supplier_id.strip(), "name": name.strip(), "service_type": service_type.strip(),
-              "contract_currency": contract_currency.strip().upper()}
-    blank = [k for k, v in fields.items() if not v]
-    if blank:
-        raise Refused(400, f"Fill in {', '.join(blank)}.")
-    if session.get(Supplier, fields["supplier_id"]) is not None:
-        raise Refused(409, f"Supplier {fields['supplier_id']} already exists.")
-    session.add(Supplier(**fields))
-    audit(session, "supplier", fields["supplier_id"], "added", None, fields)
-    commit(session)
-    return fields

@@ -49,7 +49,7 @@ The reviewer picks a supplier (or adds one), uploads a PDF, Word, text or Markdo
 
 ### User Story 3 - See suppliers and their versions (Priority: P2)
 
-The reviewer sees every supplier with its active version and any draft waiting, filters by service type, searches by name or id, sees a count of drafts waiting, expands a supplier to see all its versions (status, source file, created by, approved by and when, reviewer note), and adds a new supplier.
+The reviewer sees every supplier with its active version and any draft waiting, filters by service type, searches by name or id, sees a count of drafts waiting, expands a supplier to see all its versions (status, source file, created by, approved by and when, reviewer note).
 
 **Why this priority**: The entry point to the policy work; the review itself (US1/US2) carries the risk.
 
@@ -59,7 +59,7 @@ The reviewer sees every supplier with its active version and any draft waiting, 
 
 1. **Given** the seeded data, **Then** each supplier shows name, id, service type, contract currency and "v1 active" (SUP-299: "none").
 2. **Given** a draft waiting, **When** the reviewer clicks the drafts count, **Then** only suppliers with a draft are listed.
-3. **Given** a new supplier id, name, service type and contract currency, **When** added, **Then** it appears with no versions; a duplicate id is refused.
+3. Suppliers are not added here: they come from the booking system.
 4. **Given** a supplier with a draft, **When** the reviewer starts another new version, **Then** they are taken to the existing draft instead.
 
 ---
@@ -131,7 +131,7 @@ Review and approval
 
 Suppliers and PYT
 - **FR-015**: The suppliers list MUST show each supplier's name, id, service type, contract currency, active version, draft waiting and last change, with a drafts-waiting count that filters, a service-type filter and a search; PYT is not listed there.
-- **FR-016**: The user MUST be able to add a supplier (unique id, name, service type, contract currency).
+- **FR-016**: Suppliers come from the booking system; this tool does not add them (removed).
 - **FR-017**: The PYT policy screen MUST show and edit PYT's fee rows the same way; PYT rows MUST be percentages with rupee cutoffs; a new active PYT version MUST apply to open requests only.
 
 Evaluation

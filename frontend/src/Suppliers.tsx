@@ -22,7 +22,7 @@ export default function Suppliers() {
   const [type, setType] = useState('')
   const [drafts, setDrafts] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
-  const [panel, setPanel] = useState<'add' | string | null>(null)  // 'add' or a supplier id for a new version
+  const [panel, setPanel] = useState<string | null>(null)  // the supplier getting a new version
   const [error, setError] = useState('')
 
   const load = useCallback(() => {
@@ -36,12 +36,8 @@ export default function Suppliers() {
 
   return (
     <section>
-      <div className="title-row">
-        <h1>Suppliers</h1>
-        <button onClick={() => setPanel(panel === 'add' ? null : 'add')}>Add supplier</button>
-      </div>
-      {panel === 'add' && <AddSupplier onDone={(id) => { setPanel(id); load() }} onCancel={() => setPanel(null)} />}
-      {panel && panel !== 'add' && <NewVersion supplierId={panel} onCancel={() => setPanel(null)} />}
+      <h1>Suppliers</h1>
+      {panel && <NewVersion supplierId={panel} onCancel={() => setPanel(null)} />}
 
       <div className="filters">
         <button className={drafts ? 'active' : ''} aria-pressed={drafts} onClick={() => setDrafts(!drafts)}>
@@ -108,31 +104,6 @@ export function Versions({ supplierId }: { supplierId: string }) {
         ))}
       </tbody>
     </table>
-  )
-}
-
-function AddSupplier({ onDone, onCancel }: { onDone: (id: string) => void; onCancel: () => void }) {
-  const [f, setF] = useState({ supplier_id: '', name: '', service_type: 'hotel', contract_currency: '' })
-  const [error, setError] = useState('')
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    setError('')
-    try {
-      const s = await api<{ supplier_id: string }>('/suppliers', { method: 'POST', body: JSON.stringify(f) })
-      onDone(s.supplier_id)
-    } catch (err) { setError((err as Error).message) }
-  }
-  const field = (k: keyof typeof f) => ({ value: f[k], onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value }) })
-  return (
-    <form className="card panel" onSubmit={submit}>
-      <h3>Add supplier</h3>
-      <label>Supplier id <input required placeholder="SUP-500" {...field('supplier_id')} /></label>
-      <label>Name <input required {...field('name')} /></label>
-      <label>Service type <select {...field('service_type')}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
-      <label>Contract currency <input required maxLength={3} size={4} placeholder="EUR" {...field('contract_currency')} /></label>
-      {error && <p className="error" role="alert">{error}</p>}
-      <div className="row-actions"><button type="button" onClick={onCancel}>Cancel</button><button className="primary">Add, then add its policy</button></div>
-    </form>
   )
 }
 

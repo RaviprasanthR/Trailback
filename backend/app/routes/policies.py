@@ -19,18 +19,6 @@ def suppliers(q: str = "", type: str = "", drafts: bool = False, session: Sessio
     return policies.list_suppliers(session, q, type, drafts)
 
 
-class SupplierIn(BaseModel):
-    supplier_id: str
-    name: str
-    service_type: str
-    contract_currency: str
-
-
-@router.post("/suppliers")
-def add_supplier(body: SupplierIn, session: Session = Depends(get_session)):
-    return policies.add_supplier(session, **body.model_dump())
-
-
 @router.get("/suppliers/{supplier_id}/policies")
 def supplier_versions(supplier_id: str, session: Session = Depends(get_session)):
     return policies.versions(session, supplier_id)

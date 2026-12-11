@@ -1,7 +1,5 @@
 """US3: the suppliers list, adding a supplier, a supplier's versions."""
-from sqlalchemy import select
 
-from app.models import AuditEvent
 
 from .test_policy_review import KAYAK_TEXT, new_draft
 
@@ -29,17 +27,9 @@ def test_drafts_waiting_and_filters(client):
     assert [r["name"] for r in listing(client, "?q=alpine")["rows"]] == ["Alpine Lodge Interlaken"]
 
 
-def test_add_supplier(client, session):
-    body = {"supplier_id": "SUP-900", "name": "Fjord Ferries", "service_type": "transfer", "contract_currency": "nok"}
-    res = client.post("/api/suppliers", json=body)
-    assert res.status_code == 200, res.text
-    assert res.json()["contract_currency"] == "NOK"
-    row = next(r for r in listing(client)["rows"] if r["supplier_id"] == "SUP-900")
-    assert row["active"] is None and client.get("/api/suppliers/SUP-900/policies").json() == []
-    assert session.scalars(select(AuditEvent.action).where(AuditEvent.entity == "supplier",
-                                                           AuditEvent.entity_id == "SUP-900")).all() == ["added"]
-    assert client.post("/api/suppliers", json=body).status_code == 409
-    assert client.post("/api/suppliers", json={**body, "supplier_id": "SUP-901", "name": " "}).status_code == 400
+def test_suppliers_cannot_be_added(client):  # suppliers come from the booking system
+    body = {"supplier_id": "SUP-900", "name": "Fjord Ferries", "service_type": "transfer", "contract_currency": "NOK"}
+    assert client.post("/api/suppliers", json=body).status_code == 405
 
 
 def test_versions_newest_first(client):

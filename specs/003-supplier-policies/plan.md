@@ -81,7 +81,7 @@ backend/
     ├── test_policy_review.py
     └── test_extraction.py
 frontend/src/
-├── Suppliers.tsx        # list, filters, drafts count, expand versions, add supplier, new version
+├── Suppliers.tsx        # list, filters, drafts count, expand versions, new version
 ├── PolicyReview.tsx     # text + rows + checks + read-back; approve / reject; used for PYT too
 ├── PytPolicy.tsx        # PYT active rows and versions
 └── cutoff.ts (+ test)   # seconds/days ↔ hours/days input

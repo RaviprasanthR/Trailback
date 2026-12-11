@@ -44,7 +44,7 @@ injection 100 %). How the model was chosen: `docs/decisions/llm-model-choice.md`
 
 Screens: requests list (live amounts, flags, CSV export) → request screen (timeline, items with policy quotes and
 working, money panel, decision) → refunds (to pay, to collect, credit notes,
-settled) → suppliers (drafts waiting, versions, add supplier, upload or paste a new version) → policy review
+settled) → suppliers (drafts waiting, versions, upload or paste a new version) → policy review
 (text beside editable rows, approval checks, flags and note, approve, reject, edit as new version) → PYT policy
 (fee bands, versions).
 

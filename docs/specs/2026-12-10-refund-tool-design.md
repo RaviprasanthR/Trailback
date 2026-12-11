@@ -364,10 +364,10 @@ Principle: **the AI drafts the rows, a person checks and approves them, the engi
 - **Suppliers list** (the only list)
   - One row per supplier: name, id, service type, contract currency, active version (or "none"), draft waiting (if any), updated.
   - A count of drafts waiting for review sits at the top and works as a filter. Other filters: service type, search.
-  - Actions: "Add supplier", and per row "New policy version".
+  - Actions: per row "New policy version". Suppliers come from the booking system; they are not added here.
   - Expanding a row shows its versions, newest first: version, status, source file, created by, approved by and when, reviewer note. A draft opens the review screen editable; other versions open read-only.
 ```
-┌ Suppliers                          [1 draft waiting]    [+ Add supplier] ┐
+┌ Suppliers                          [1 draft waiting]                     ┐
 │ Search… · Service type ▾                                                 │
 ├──────────────────────────────────────────────────────────────────────────┤
 │ ▸ Siam Transfers  SUP-301  transfer  THB   v1 active     —               │
@@ -377,7 +377,7 @@ Principle: **the AI drafts the rows, a person checks and approves them, the engi
 │                                             [+ New policy version]       │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
-- **Add supplier / new policy version**: supplier fields (when adding), file drop or text area, one button "Extract rules". Progress: Extracting → Checking → Ready, then the review screen.
+- **New policy version**: file drop or text area, one button "Extract rules". Progress: Extracting → Checking → Ready, then the review screen.
 
 ### B3. Statuses
 
