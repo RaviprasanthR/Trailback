@@ -3,6 +3,9 @@ import { Link, useParams } from 'react-router-dom'
 import { api, FLAG_LABELS, type Calculation, type Line, type RequestDetail } from './api'
 import { lead, rupees, when } from './format'
 
+/** Engine notes not shown anywhere else on the screen (blocked, capped, no policy and balance due already are). */
+const NOTE_CODES = ['after_departure', 'mid_stay', 'fee_on_non_refundable', 'fx_neighbour']
+
 const STATUS_TEXT: Record<Line['status'], string> = {
   cancel: 'cancel', keep: 'kept', past: 'already happened', used: 'used', instay: 'in stay',
   already_cancelled: 'already cancelled',
@@ -198,6 +201,7 @@ function MoneyPanel({ data, calc }: { data: RequestDetail; calc: Calculation }) 
   const t = calc.totals
   const payments = data.booking.payments.reduce((s, p) => s + Number(p.amount_inr), 0)
   const earlier = payments - Number(t.paid)
+  const notes = calc.flags.filter((f) => NOTE_CODES.includes(f.code))
   const row = (label: string, value: string, cls = '', sub?: string) => (
     <tr className={cls}><th>{label}{sub && <div className="muted working">{sub}</div>}</th>
       <td className="num">{rupees(value)}</td></tr>
@@ -219,6 +223,7 @@ function MoneyPanel({ data, calc }: { data: RequestDetail; calc: Calculation }) 
             {Number(t.balance_due) > 0 && row('Balance due from customer', t.balance_due, 'negative')}
           </tbody>
         </table>
+        {notes.length > 0 && <ul className="calc-notes">{notes.map((f, i) => <li key={i}>{f.message}</li>)}</ul>}
       </div>
       {data.refund && (
         <div className="card">

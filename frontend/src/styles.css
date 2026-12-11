@@ -67,6 +67,7 @@ blockquote { margin: 10px 0 0; padding-left: 10px; border-left: 3px solid var(--
 .timeline { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; margin-bottom: 8px; }
 .legend .band { position: static; padding: 0 6px; border-radius: 3px; }
+.calc-notes { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
 .marker-key { display: inline-block; width: 2px; height: 12px; background: var(--text); vertical-align: middle; }
 .tl-row { display: grid; grid-template-columns: 260px 1fr 110px; gap: 12px; align-items: center; padding: 3px 0; }
 .tl-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }

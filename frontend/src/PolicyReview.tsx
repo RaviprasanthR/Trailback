@@ -135,7 +135,7 @@ export default function PolicyReview() {
                 <div key={i} className={`row-edit ${fails.length ? 'failing' : ''}`}>
                   <div className="row-line">
                     <strong>#{i + 1}</strong>
-                    <label>{isPyt ? 'above' : 'from'}
+                    <label>{isPyt ? 'above' : r.includes_cutoff ? 'from' : 'more than'}
                       <input type="number" min="0" step="any" value={r.cutoffInput}
                              onChange={(e) => edit(i, { cutoffInput: Number(e.target.value) })} /> {suffix}{!isPyt && r.cutoffInput === 0 && ' (the start)'}
                     </label>

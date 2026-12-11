@@ -87,7 +87,7 @@ Requests list
 Request screen
 - **FR-007**: An open request MUST be priced live by the engine each time it is opened; nothing is stored until a decision.
 - **FR-008**: A decided request MUST show its stored breakdown and never be recalculated.
-- **FR-009**: The screen MUST show booking facts, payments, request and reason; a timeline of items against the request moment; the item table (status, start in local time and IST, lead time, row and quote, FX rate and date, charge, plain-English line); the Calculation (paid with earlier refunds as a separate line, kept, supplier charges, PYT fee with slabs, refund, credit note option, balance due); and the audit trail. Flags show on the list, not on the request screen.
+- **FR-009**: The screen MUST show booking facts, payments, request and reason; a timeline of items against the request moment; the item table (status, start in local time and IST, lead time, row and quote, FX rate and date, charge, plain-English line); the Calculation (paid with earlier refunds as a separate line, kept, supplier charges, PYT fee with slabs, refund, credit note option, balance due); and the audit trail. Flags show on the list, not on the request screen; engine notes not shown elsewhere (after departure, mid-stay, fee on non-refundable, neighbouring FX rate) are listed under the Calculation.
 - **FR-010**: A duplicate MUST show "duplicate of CR-xxxx" with no Calculation and no Decision.
 
 Deciding

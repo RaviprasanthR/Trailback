@@ -243,3 +243,20 @@ def test_copied_version_keeps_the_file(client, session):
     session.flush()
     copy = client.post(f"/api/policies/{d['id']}/copy").json()
     assert copy["has_file"] and client.get(f"/api/policies/{copy['id']}/file").content.startswith(b"Free")
+
+
+@pytest.mark.parametrize("name", ["..", "."])
+def test_dot_file_names_are_refused(client, name):
+    res = new_version(client, "SUP-299", file=(name, b"Free cancellation up to 24 hours before."))
+    assert res.status_code == 400  # refused by the file type check, before anything is saved
+
+
+def test_failed_commit_removes_the_saved_file(client, tmp_path, monkeypatch):
+    from app import policies
+
+    def fail(session):
+        raise RuntimeError("commit failed")
+    monkeypatch.setattr(policies, "commit", fail)
+    with pytest.raises(RuntimeError):
+        new_version(client, "SUP-299", file=("policy.txt", b"Free cancellation up to 24 hours before."))
+    assert not any(p.is_file() for p in tmp_path.rglob("*"))

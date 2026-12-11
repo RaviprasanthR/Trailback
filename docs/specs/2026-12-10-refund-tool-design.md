@@ -44,7 +44,7 @@ Python + FastAPI, Postgres, React. LLM: OpenAI API, key from `OPENAI_API_KEY`, n
 - **At upload, the LLM reads the policy and returns the rows.** A person checks them against the text, edits any field, and approves. Approval freezes that version.
 - **At booking, each item records the policy version it was booked under** (`components.policy_id`), so a later policy change never alters an old booking's refund.
 - **At cancellation, the engine works out the lead time** (service start − request time) and takes the first row the lead time passes. Same inputs, same answer, every time.
-- The engine is a plain Python package with no FastAPI, database or network code. Inputs: request, booking + items + payments, the policy rows for each item, PYT's fee rows, FX rates. Output: a calculation (item lines, flags, totals, explanation). The API runs it whenever an open request is opened; it is stored only when the user decides (`refunds.breakdown`).
+- The engine is a plain Python package with no FastAPI, database or network code. Inputs: request, booking + items + payments, the policy rows for each item, PYT's fee rows, FX rates. Output: a calculation (item lines with their working, flags, totals). The API runs it whenever an open request is opened; it is stored only when the user decides (`refunds.breakdown`).
 - The logic of `analysis/build_cases.py` ports into the engine. Its results are the expected values the engine is tested against.
 
 ### A5. Calculation conventions
@@ -97,7 +97,7 @@ From the worked examples in `data/worked_examples.md` and PYT ops rulings.
    - **Decision** (below the Calculation): pick the settlement: `credit_note` (PYT fee waived), `bank_transfer`, `upi` or `card_reversal`. The final amount is prefilled with the calculated one; changing it needs a reason (e.g. "Patong waived the hotel charge, ref 4471"); otherwise the reason is optional. `credit_note` needs a final amount above zero. Saving, in one transaction: writes the `refunds` row with the breakdown, sets the request to `decided`, sets `is_active = false` on each item it cancelled, and writes an audit event. A credit note also creates its `credit_notes` row and is settled at once; a final amount of ₹0 is settled at once. While a refund is still pending, the settlement mode, final amount and reason can be changed (audited, on the stored calculation). Once settled, it is locked.
    - **Duplicate**: shown as "duplicate of CR-xxxx" with no Calculation and no Decision.
    - Audit trail: every event on the request, its refund and its credit note.
-   - Flags are shown on the requests list, not on this screen.
+   - Flags are shown on the requests list, not on this screen. Engine notes not shown elsewhere (after departure, mid-stay, PYT fee on a non-refundable cancellation, neighbouring FX rate) are listed under the Calculation.
 3. **Refunds**: tabs over `refunds`.
    - **To pay**: not `credit_note`, final amount > 0, pending. Customer, mode, amount, days since decided.
    - **To collect**: final amount < 0, pending.
@@ -329,7 +329,7 @@ flowchart LR
         XS["Extraction service<br/>LLM → rows saved as draft"]
         VS["Approval checks<br/>row order · quotes · FX exists · flags answered"]
     end
-    ENG["engine (plain Python)<br/>status · lead time · row · FX · fee · totals · explanation"]
+    ENG["engine (plain Python)<br/>status · lead time · row · FX · fee · totals · working"]
     DB[("Postgres")]
     LLM["OpenAI API<br/>(rows from policy text only)"]
     SEED["Seed loader<br/>sample data CSVs + active policy fixtures"]

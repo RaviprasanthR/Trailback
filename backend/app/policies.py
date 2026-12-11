@@ -171,9 +171,14 @@ def create_version(session: Session, supplier_id: str, text: str, filename: str,
         raise Refused(400, "The policy text is empty; paste the text or upload a file with readable text.")
     p = new_version(session, supplier_id, text, filename)
     draft_rows(session, p, extractor)
-    if file_bytes is not None:  # after the draft, so a failure leaves no file behind
+    if file_bytes is not None:  # after the draft, so a failed draft leaves no file behind
         save_file(p, file_bytes)
-    commit(session)
+    try:
+        commit(session)
+    except Exception:
+        if file_bytes is not None:  # the version was not saved, so neither is its file
+            file_path(p).unlink(missing_ok=True)
+        raise
     return detail(session, p)
 
 
