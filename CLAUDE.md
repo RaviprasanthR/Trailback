@@ -46,5 +46,5 @@ Cancellation and refund tool for PickYourTrail's support team: a deterministic e
 
 ## Next
 
-1. The full README, only when the user says so.
+1. Merge `repo-updates` (general repo changes): README rewritten (what it is, what it does, flow diagram, clone-and-run commands, settings, tests).
 - Local run: Postgres via `docker compose up -d db` (port **55432**); port 8000 is taken here, so `uvicorn app.main:app --port 8010` (no `--reload`: it misses changes on this drive) and `API_URL=http://localhost:8010 npx vite` (Vite also misses file changes here: restart it after a frontend change).
