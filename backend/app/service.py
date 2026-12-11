@@ -1,9 +1,29 @@
 """Refund service: load inputs → engine → show; decide, change, settle; audit everything."""
+from dataclasses import asdict
+from datetime import date, datetime
+from decimal import Decimal
+from zoneinfo import ZoneInfo
+
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
+
+from engine import price_request
+from engine.pricing import describe_rule
+from engine.timing import IST, IST_TYPES
+from engine.types import Booking as EBooking, Flag, Item, Policy, Request, Rule
 
 from . import config
-from .models import AuditEvent, CancellationRequest, Component
+from .models import (AuditEvent, Booking, CancellationRequest, Component, FxRate, Refund, SupplierPolicy)
+
+DAY = 86400
+LIST_FLAGS = ("balance_due", "close_to_deadline", "no_policy")  # engine/calculation flags shown on the list
+
+
+class Refused(Exception):
+    """A request the API answers with a plain message: 400 invalid, 404 not found, 409 conflict."""
+    def __init__(self, status: int, message: str):
+        super().__init__(message)
+        self.status, self.message = status, message
 
 
 def audit(session: Session, entity: str, entity_id: str, action: str, before=None, after=None, reason=None):
@@ -33,3 +53,191 @@ def mark_duplicates(session: Session) -> None:
                   {"status": "duplicate", "duplicate_of": seen[key]})
         else:
             seen.setdefault(key, r.request_id)
+
+
+# ---- JSON: money and times as strings ----
+
+def plain(x: Decimal) -> str:
+    return format(x.normalize(), "f")  # 755783.00 -> "755783", 54884.2200 -> "54884.22"
+
+
+def to_json(x):
+    if isinstance(x, Decimal):
+        return plain(x)
+    if isinstance(x, (datetime, date)):
+        return x.isoformat()
+    if isinstance(x, dict):
+        return {k: to_json(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [to_json(v) for v in x]
+    return x
+
+
+# ---- inputs for the engine ----
+
+def get_request(session: Session, request_id: str, lock: bool = False) -> CancellationRequest:
+    q = select(CancellationRequest).where(CancellationRequest.request_id == request_id)
+    r = session.scalar(q.with_for_update() if lock else q)
+    if r is None:
+        raise Refused(404, f"No request {request_id}.")
+    return r
+
+
+def to_policy(p: SupplierPolicy) -> Policy:
+    rules = tuple(Rule(seq=r.seq, cutoff=r.cutoff, includes_cutoff=r.includes_cutoff, charge_type=r.charge_type,
+                       charge_percent=r.charge_percent, fee_amount=r.fee_amount, fee_currency=r.fee_currency,
+                       fee_unit=r.fee_unit, source_quote=r.source_quote, flag=r.flag) for r in p.rules)
+    return Policy(id=str(p.id), supplier_id=p.supplier_id, version_no=p.version_no, status=p.status,
+                  cutoff_unit=p.cutoff_unit, rules=rules, reviewer_note=p.reviewer_note)
+
+
+def zone_of(c: Component) -> str:
+    return IST if c.type in IST_TYPES else c.city_row.timezone
+
+
+def load_inputs(session: Session, req: CancellationRequest):
+    """Engine Request, Booking, PYT policy and FX map for one request, plus the engine items by id."""
+    booking = session.scalar(select(Booking).where(Booking.booking_id == req.booking_id).options(
+        selectinload(Booking.components).selectinload(Component.policy).selectinload(SupplierPolicy.rules),
+        selectinload(Booking.components).selectinload(Component.city_row), selectinload(Booking.payments)))
+    drafts = set(session.scalars(select(SupplierPolicy.supplier_id).where(SupplierPolicy.status == "draft")))
+    items = []
+    for c in booking.components:
+        tz = ZoneInfo(zone_of(c))  # DB times come back in a fixed offset; calendar-day leads need the local zone
+        items.append(Item(component_id=c.component_id, type=c.type, description=c.description,
+                          supplier_id=c.supplier_id, city=c.city, timezone=zone_of(c),
+                          sell_price_inr=c.sell_price_inr, starts_at=c.starts_at.astimezone(tz),
+                          ends_at=c.ends_at.astimezone(tz), is_active=c.is_active,
+                          policy=to_policy(c.policy) if c.policy else None,
+                          supplier_has_draft=c.policy is None and c.supplier_id in drafts))
+    earlier = session.scalars(select(Refund.final_amount_inr).where(
+        Refund.booking_id == req.booking_id, Refund.request_id != req.request_id))
+    ebooking = EBooking(booking_id=booking.booking_id, travellers=booking.travellers,
+                        departure_date=booking.departure_date, items=tuple(items),
+                        payments_total_inr=sum((p.amount_inr for p in booking.payments), Decimal(0)),
+                        earlier_refunds_inr=sum(earlier, Decimal(0)))
+    scope = "ALL" if req.scope == "ALL" else items_in_scope(session, req)
+    erequest = Request(req.request_id, req.requested_at.astimezone(ZoneInfo(IST)), scope)
+    pyt = session.scalar(select(SupplierPolicy).where(SupplierPolicy.supplier_id == "PYT",
+                                                      SupplierPolicy.status == "active"))
+    fx = {(r.rate_date, r.currency): r.inr_per_unit.normalize() for r in session.scalars(select(FxRate))}
+    return erequest, ebooking, to_policy(pyt), fx, {i.component_id: i for i in items}
+
+
+def near_deadline(line, policy: Policy) -> bool:
+    """The lead was within 24 h of this row's cutoff and the next row charges more (research 9)."""
+    rules = sorted(policy.rules, key=lambda r: r.seq)
+    pos = next(i for i, r in enumerate(rules) if r.seq == line.rule_seq)
+    if pos + 1 == len(rules):
+        return False
+    row, nxt = rules[pos], rules[pos + 1]
+    if policy.cutoff_unit == "calendar_days":
+        near = line.lead_days - row.cutoff - (0 if row.includes_cutoff else 1) == 0  # last day on this row
+    else:
+        near = line.lead_seconds - row.cutoff < DAY
+    dearer = (nxt.charge_percent or 0) > (row.charge_percent or 0) or (nxt.fee_amount or 0) > (row.fee_amount or 0)
+    return near and dearer
+
+
+def cancelled_in(session: Session, req: CancellationRequest) -> dict[str, str]:
+    """Component id -> the decided request whose stored breakdown cancelled it."""
+    out = {}
+    for rid, breakdown in session.execute(select(Refund.request_id, Refund.breakdown).where(
+            Refund.booking_id == req.booking_id, Refund.request_id != req.request_id)):
+        out |= {l["component_id"]: rid for l in breakdown["lines"] if l["status"] == "cancel"}
+    return out
+
+
+def calculate(session: Session, req: CancellationRequest) -> dict:
+    """Live breakdown of an open request (research 6): engine Result + item times and policy rows, as JSON."""
+    erequest, ebooking, pyt, fx, items = load_inputs(session, req)
+    result = price_request(erequest, ebooking, pyt, fx)
+    for line in result.lines:
+        policy = items[line.component_id].policy
+        if line.status == "cancel" and line.rule_seq is not None and near_deadline(line, policy):
+            result.flags.append(Flag("close_to_deadline", f"{line.description}: the request came within a day "
+                                     "of a cutoff after which the charge goes up; check the times.", line.component_id))
+    out = to_json(asdict(result))
+    earlier = cancelled_in(session, req)
+    for line in out["lines"]:
+        item = items[line["component_id"]]
+        line |= {"type": item.type, "timezone": item.timezone, "starts_at": item.starts_at.isoformat(),
+                 "ends_at": item.ends_at.isoformat(),
+                 "rules": [{"seq": r.seq, "cutoff": r.cutoff, "includes_cutoff": r.includes_cutoff,
+                            "label": describe_rule(r, item.policy.cutoff_unit)}
+                           for r in sorted(item.policy.rules, key=lambda r: r.seq)] if item.policy else []}
+        if line["component_id"] in earlier and line["status"] == "already_cancelled":
+            line["cancelled_in"] = earlier[line["component_id"]]
+            line["reason"] = f"Already cancelled in {earlier[line['component_id']]}"
+    out["requested_at"] = erequest.requested_at.isoformat()
+    return out
+
+
+def list_flags(req: CancellationRequest, calc: dict | None) -> list[str]:
+    if req.status == "duplicate":
+        return ["duplicate"]
+    codes = {f["code"] for f in calc["flags"]}
+    return [c for c in LIST_FLAGS if c in codes] + (["incomplete"] if calc["incomplete"] else [])
+
+
+def duplicate_of(session: Session, req: CancellationRequest) -> str | None:
+    event = session.scalar(select(AuditEvent).where(AuditEvent.entity_id == req.request_id,
+                                                    AuditEvent.action == "marked_duplicate"))
+    return event.after["duplicate_of"] if event else None
+
+
+# ---- what the screens show ----
+
+def breakdown_of(session: Session, req: CancellationRequest) -> dict | None:
+    """Stored once decided, live while open, none for a duplicate."""
+    if req.status == "duplicate":
+        return None
+    refund = session.get(Refund, req.request_id)
+    return refund.breakdown if refund else calculate(session, req)
+
+
+def refund_json(refund: Refund | None) -> dict | None:
+    if refund is None:
+        return None
+    cols = ("request_id", "paid_inr", "supplier_charges_inr", "pyt_fee_inr", "calculated_refund_inr",
+            "calculated_credit_note_inr", "settlement_mode", "final_amount_inr", "override_reason",
+            "settlement_status", "settlement_ref", "settled_by", "settled_at", "created_at")
+    return to_json({c: getattr(refund, c) for c in cols})
+
+
+def summary(session: Session, req: CancellationRequest) -> dict:
+    calc = breakdown_of(session, req)
+    refund = session.get(Refund, req.request_id)
+    amount = refund.final_amount_inr if refund else (Decimal(calc["totals"]["refund"]) if calc else None)
+    return {"request_id": req.request_id, "booking_id": req.booking_id, "customer": req.booking.customer,
+            "destination": req.booking.destination,
+            "requested_at": req.requested_at.astimezone(ZoneInfo(IST)).isoformat(),
+            "scope": req.scope, "status": req.status, "amount": None if amount is None else plain(amount),
+            "settlement_status": refund.settlement_status if refund else None, "flags": list_flags(req, calc)}
+
+
+def list_requests(session: Session) -> list[dict]:
+    reqs = session.scalars(select(CancellationRequest).order_by(CancellationRequest.request_id))
+    return [summary(session, r) for r in reqs]
+
+
+def request_detail(session: Session, request_id: str) -> dict:
+    req = get_request(session, request_id)
+    calc = breakdown_of(session, req)
+    b = req.booking
+    refund = session.get(Refund, req.request_id)
+    events = session.scalars(select(AuditEvent).where(AuditEvent.entity_id.in_(
+        [req.request_id, f"CN-{req.request_id}"])).order_by(AuditEvent.at, AuditEvent.id))
+    return to_json({
+        "request": {"request_id": req.request_id, "booking_id": req.booking_id, "scope": req.scope,
+                    "requested_at": req.requested_at.astimezone(ZoneInfo(IST)), "reason": req.reason},
+        "booking": {"booking_id": b.booking_id, "customer": b.customer, "destination": b.destination,
+                    "travellers": b.travellers, "booking_date": b.booking_date, "departure_date": b.departure_date,
+                    "return_date": b.return_date, "total_value_inr": b.total_value_inr,
+                    "payments": [{"id": p.id, "date": p.payment_date, "amount_inr": p.amount_inr, "mode": p.mode}
+                                 for p in b.payments]},
+        "status": req.status, "duplicate_of": duplicate_of(session, req), "calculation": calc,
+        "decided": refund is not None, "refund": refund_json(refund), "flags": list_flags(req, calc),
+        "audit": [{"entity": e.entity, "entity_id": e.entity_id, "action": e.action, "before": e.before,
+                   "after": e.after, "reason": e.reason, "actor": e.actor, "at": e.at} for e in events],
+    })
