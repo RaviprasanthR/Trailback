@@ -1,0 +1,86 @@
+/* Plain internal tool (design doc B7): neutral, clear type, subtle borders, status colours only. */
+:root {
+  --bg: #f6f7f9; --panel: #fff; --line: #dde1e6; --text: #1d232b; --muted: #5d6773;
+  --green: #1f7a46; --green-bg: #dff3e6; --amber: #8a5a00; --amber-bg: #fdf0d2;
+  --red: #b42318; --red-bg: #fde4e1; --grey: #6b7280; --grey-bg: #eceef1; --blue-bg: #e3ecf8; --blue: #24508f;
+  --violet-bg: #ebe5f6; --violet: #5b3f8f;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text); background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--blue); }
+h1 { font-size: 20px; margin: 0; display: flex; align-items: center; gap: 10px; }
+h2 { font-size: 15px; margin: 28px 0 10px; }
+h3 { font-size: 13px; margin: 0 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+main { padding: 20px 24px 60px; max-width: 1400px; margin: 0 auto; }
+.top { display: flex; align-items: center; gap: 24px; padding: 10px 24px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.top nav { display: flex; gap: 16px; flex: 1; }
+.top nav a { text-decoration: none; color: var(--muted); padding: 4px 0; }
+.top nav a.active { color: var(--text); border-bottom: 2px solid var(--text); }
+.muted { color: var(--muted); font-size: 12px; }
+.error { color: var(--red); }
+.title-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 4px 0 16px; }
+.button, button { display: inline-block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); text-decoration: none; font: inherit; cursor: pointer; }
+button.primary { background: var(--text); color: #fff; border-color: var(--text); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+table { border-collapse: collapse; width: 100%; }
+.grid { background: var(--panel); border: 1px solid var(--line); }
+.grid th, .grid td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.grid th { font-size: 12px; color: var(--muted); font-weight: 600; background: #fafbfc; }
+.plain th, .plain td { padding: 4px 0; text-align: left; font-weight: normal; }
+.num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.negative { color: var(--red); }
+.clickable { cursor: pointer; }
+.clickable:hover { background: #f1f4f8; }
+.scope { font-size: 12px; word-break: break-word; max-width: 220px; }
+.items td:nth-child(4) { white-space: nowrap; }
+.items .working, .working { font-size: 12px; color: var(--muted); max-width: 300px; }
+.items tr.blocked { background: var(--red-bg); }
+.quote { display: block; font-size: 12px; color: var(--muted); font-style: italic; margin-top: 2px; }
+.note { font-size: 12px; color: var(--amber); }
+
+.status, .chip { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; white-space: nowrap; background: var(--grey-bg); color: var(--grey); }
+.chip { margin: 0 4px 2px 0; background: var(--amber-bg); color: var(--amber); }
+.chip.balance_due, .chip.incomplete { background: var(--red-bg); color: var(--red); }
+.chip.duplicate { background: var(--grey-bg); color: var(--grey); }
+.status.open { background: var(--blue-bg); color: var(--blue); }
+.status.decided, .status.keep, .status.past { background: var(--green-bg); color: var(--green); }
+.status.cancel { background: var(--amber-bg); color: var(--amber); }
+.status.used, .status.instay { background: var(--violet-bg); color: var(--violet); }
+
+.banner { padding: 10px 14px; background: var(--grey-bg); border-radius: 6px; }
+.flags { padding: 0; list-style: none; margin: 0 0 8px; }
+.flag { padding: 6px 12px; margin-bottom: 6px; border-left: 3px solid var(--amber); background: var(--amber-bg); }
+.flag.balance_due, .flag.blocked { border-color: var(--red); background: var(--red-bg); }
+
+.cards { display: flex; gap: 16px; flex-wrap: wrap; }
+.card { flex: 1 1 280px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
+.card dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0; }
+.card dt { color: var(--muted); }
+.card dd { margin: 0; }
+blockquote { margin: 10px 0 0; padding-left: 10px; border-left: 3px solid var(--line); color: var(--muted); }
+.money { flex: 0 1 460px; }
+.money .total th, .money .total td { border-top: 1px solid var(--text); font-weight: 700; padding-top: 6px; }
+.money .sub th, .money .sub td { color: var(--muted); }
+
+.timeline { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; margin-bottom: 8px; }
+.legend .band { position: static; padding: 0 6px; border-radius: 3px; }
+.marker-key { display: inline-block; width: 2px; height: 12px; background: var(--text); vertical-align: middle; }
+.tl-row { display: grid; grid-template-columns: 260px 1fr 110px; gap: 12px; align-items: center; padding: 3px 0; }
+.tl-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.tl-lead { font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.tl-bar { position: relative; height: 20px; background: #f3f4f6; border-radius: 3px; }
+.band { position: absolute; top: 0; bottom: 0; font-size: 11px; line-height: 20px; padding-left: 6px; overflow: hidden; white-space: nowrap; }
+.band.free { background: var(--green-bg); color: var(--green); }
+.band.partial { background: var(--amber-bg); color: var(--amber); }
+.band.full { background: var(--red-bg); color: var(--red); }
+.band.kept { background: var(--blue-bg); color: var(--blue); }
+.band.used { background: var(--violet-bg); color: var(--violet); }
+.band.gone { background: repeating-linear-gradient(45deg, var(--grey-bg) 0 6px, #fff 6px 10px); color: var(--grey); }
+.band.applied { box-shadow: inset 0 0 0 2px currentColor; }
+.tl-start { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; background: var(--grey); }
+.tl-marker { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--text); }

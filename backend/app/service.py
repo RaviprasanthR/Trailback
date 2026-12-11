@@ -164,7 +164,9 @@ def calculate(session: Session, req: CancellationRequest) -> dict:
         line |= {"type": item.type, "timezone": item.timezone, "starts_at": item.starts_at.isoformat(),
                  "ends_at": item.ends_at.isoformat(),
                  "rules": [{"seq": r.seq, "cutoff": r.cutoff, "includes_cutoff": r.includes_cutoff,
-                            "label": describe_rule(r, item.policy.cutoff_unit)}
+                            "label": describe_rule(r, item.policy.cutoff_unit), "unit": item.policy.cutoff_unit,
+                            "charge": "free" if r.charge_percent == 0 else "full" if r.charge_percent == 100
+                            else "partial"}
                            for r in sorted(item.policy.rules, key=lambda r: r.seq)] if item.policy else []}
         if line["component_id"] in earlier and line["status"] == "already_cancelled":
             line["cancelled_in"] = earlier[line["component_id"]]
