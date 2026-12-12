@@ -45,6 +45,8 @@ flowchart LR
 Screens: **Requests** (list with search, filters and CSV export; one screen per request), **Refunds** (to pay, to
 collect, credit notes, settled) and **Policies** (a Suppliers tab and a PYT tab, each opening the policy review screen).
 
+The tables and how they link are drawn as an ER diagram in [docs/design/data-model.md](docs/design/data-model.md).
+
 ## Tech stack
 
 Python 3.12, FastAPI, SQLAlchemy, PostgreSQL 16, React 19 with TypeScript and Vite. OpenAI is used only to draft
