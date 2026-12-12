@@ -2,7 +2,7 @@
 
 Status: agreed direction · updated 2026-12-11 · internal
 
-The reference for spec writing. Part A covers the whole tool. Part B covers supplier policies. Part C covers PYT's own policy. The data model is drawn, with sample rows, on the "Refund tool: data model and architecture" page (`docs/design/data-model-and-architecture.html`).
+The reference for spec writing. Part A covers the whole tool. Part B covers supplier policies. Part C covers PYT's own policy. The tables are drawn as an ER diagram in `docs/design/data-model.md`.
 
 ---
 
@@ -418,7 +418,7 @@ A supplier with no versions at all is charged as non-refundable with a note (A5.
 
 ### B5. Rows and approval checks
 
-Sample rows for 8 policies are on the data-model page. Two here:
+The rows of every sample policy are in `backend/seed/policies.json`. Two here:
 
 SUP-404 Lufthansa (`cutoff_unit` = seconds)
 | seq | cutoff | includes_cutoff | charge | source_quote |

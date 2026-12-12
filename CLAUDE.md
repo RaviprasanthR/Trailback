@@ -1,50 +1,65 @@
-# Trailback: session context
+# Trailback
 
-Read this first. Keep it current: update "Status" and "Next" after every finished step (spec, plan, task phase, commit), and before a session gets long.
+Cancellation and refund tool for PickYourTrail's support team. A deterministic engine prices each cancellation
+request from supplier policies (stored as ordered rows), FX rates and PYT's fee bands. The web app shows the
+calculation, records the decision, credit note and settlement. Supplier policies are drafted by an LLM and approved
+by a person. Setup for people is in `README.md`.
 
-## Project
+## Stack and layout
 
-Cancellation and refund tool for PickYourTrail's support team: a deterministic engine prices each cancellation request from supplier policies (stored as ordered rows), FX rates and PYT's fee bands; a web app shows the calculation, records the decision, credit note and settlement; supplier policies are drafted by an LLM and approved by a person.
-- Stack: Python 3.12, FastAPI, PostgreSQL, React. LLM: OpenAI API (`OPENAI_API_KEY`, never committed), policy extraction only.
-- Repo: https://github.com/RaviprasanthR/Trailback (private). `main` + one branch per Spec Kit feature, merged by pull request.
+Python 3.12, FastAPI, SQLAlchemy 2, PostgreSQL 16 (Docker), React 19 + TypeScript + Vite. OpenAI is used only to
+draft policy rows.
 
-## Sources of truth
+- `backend/engine/`: pricing engine, plain Python (no FastAPI, database or network code). Types, timing, pricing, checks.
+- `backend/app/`: `main.py` (login and error handlers), `routes/` (`requests.py`: requests and refunds; `policies.py`:
+  suppliers and policy versions), `service.py` (requests, decisions, refunds), `policies.py` (versions, rows, checks,
+  approve/reject), `extract.py` (file reading, OpenAI structured call, retry), `seed.py`, `models.py`, `config.py`.
+- `backend/prompts/`: versioned prompts; a change is a new file (supplier v3, PYT v2 in use).
+- `backend/eval/`: extraction eval (`python -m eval.run_eval`; calls OpenAI, costs money: run only when asked).
+- `backend/seed/policies.json`: the sample policies as rows. `data/`: sample bookings, requests, payments, FX, policy texts.
+- `frontend/src/`: one file per screen (`RequestsList`, `RequestScreen`, `Refunds`, `Suppliers`, `PytPolicy`, `PolicyReview`).
+- `specs/NNN-*/`: Spec Kit feature specs, plans and tasks. `docs/`: design, data model, decisions.
 
-- Design: `docs/specs/2026-12-10-refund-tool-design.md` (policies as ordered rows, booking-time policy version, data model, screens, LLM use).
-- Data model page: `docs/design/data-model-and-architecture.html` (published privately: https://claude.ai/artifact/WEpnpQhU4vBfZhMhmkaNWQ, slug `ecc7244a-1d0b-44bd-9fb5-d2d63a382ef5`).
-- Principles: `.specify/memory/constitution.md` (v2.0.0).
-- Sample data: `data/` (private: never publish or send to outside services).
-- Expected results: spec 001 golden table; evidence in `analysis/build_cases.py` → `analysis/cases.json`.
+## Commands
+
+Use `.venv/bin/` on macOS/Linux, `.venv/Scripts/` on Windows.
+
+```bash
+docker compose up -d db                            # Postgres on localhost:55432 (trailback, trailback_test)
+cd backend && .venv/bin/python -m app.seed         # creates missing tables, loads sample data once (idempotent)
+.venv/bin/python -m uvicorn app.main:app           # API on :8000 (frontend: API_URL=http://localhost:<port> if not 8000)
+.venv/bin/python -m pytest -q                      # engine + API tests
+cd frontend && npm run dev                         # app on :5173, proxies /api to the API
+npx tsc -b && npm test                             # type check + frontend tests
+```
 
 ## Rules
 
-- Spec Kit per feature: spec → plan → tasks → implement. Test-first (failing test before code).
-- Keep it simple: smallest design that works; one user, no roles.
-- Commit subjects: `[<branch> - <feature>] If applied this commit will <change>` (skill `commit-format`; hook `.githooks/commit-msg`, enable with `git config core.hooksPath .githooks`). Small logical commits with a short body.
-- No secrets in the repo. Artifacts stay private.
+- Test-first: write the failing test, watch it fail, then the code. Run the backend tests and `tsc -b` before committing.
+- Keep it simple: the smallest change that works; one user, no roles.
+- New features follow Spec Kit: spec → plan → tasks → implement, in `specs/`. Keep specs and `docs/` in step with code changes.
+- Work on a branch and merge to `main` by pull request; never commit straight to `main`.
+- Commit subjects: `[<branch> - <feature>] If applied this commit will <change>`, short body (hook `.githooks/commit-msg`;
+  enable with `git config core.hooksPath .githooks`).
+- No secrets in the repo. Settings come from `backend/.env` (git-ignored): never read, print or commit it.
+- `data/` is private sample data: never publish it or send it to outside services. The one exception: policy text is
+  sent to OpenAI for extraction (the app and the eval).
+- Pricing never uses the LLM. Rulings are policy data (rows plus a reviewer note), not code.
+- Neutral wording in anything committed: describe the product, not how or for whom it was built.
 
-## Features
+## Domain notes
 
-| # | Feature | Branch | State |
-|---|---|---|---|
-| 001 | Refund engine (pure Python) | `001-refund-engine` | merged (PR #1) |
-| 002 | Requests, refunds, credit notes (API, DB, seed, UI) | `002-requests-refunds` | merged (PR #2): 187 backend + 6 frontend tests |
-| 003 | Supplier and PYT policies (upload, LLM rows, review, approve) | `003-supplier-policies` (from main) | merged (PR #3) |
+- A policy is ordered rows; the first row where lead > cutoff (or = cutoff and `includes_cutoff`) applies. The last
+  row must have cutoff 0, included (approval check). PYT's rows are fee slabs on the value cancelled (`cutoff_unit = inr`).
+- Each booked item keeps the policy version active when it was booked; approving a new version only links items that
+  had none. The PYT fee uses the active PYT version at the time of calculation.
+- An open request is recalculated on every view; deciding stores the calculation in `refunds.breakdown` for good.
 
-## Status (2026-12-12)
+## Gotchas
 
-- 001 done: `backend/engine/` (types, timing, pricing, checks), `backend/seed/policies.json` (30 suppliers + PYT fee rows, active v1), `backend/tests/` (124 tests; loaders in `tests/conftest.py` read `data/` and the seed). All tasks T001–T024 marked done.
-- Run: `cd backend && .venv/Scripts/python -m pytest -q` (venv: `python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`).
-- Gotcha fixed: subtract datetimes in UTC (same-tzinfo subtraction ignores DST) — `engine/timing.py`.
-- 003 done: `app/policies.py` (versions, rows, checks, approve/reject, suppliers), `app/extract.py` (file reading, OpenAI structured call, retry), `prompts/*.v2.md` (numbers copied as written; `to_rows` converts), `eval/` (run_eval + traps; model choice in `docs/decisions/llm-model-choice.md`: gpt-6-luna); screens Suppliers, PolicyReview, PytPolicy. Dev DB recreated and reseeded; it now holds SUP-299 v1 (manual, active) and a rejected SUP-101 v2 from the walkthrough.
-- API layout: `app/main.py` holds the login and error handlers only; endpoints are routers in `app/routes/` (`requests.py`: requests and refunds; `policies.py`: suppliers and policy versions).
-- Schema changes: no migrations (create_all only). An existing DB needs `ALTER TABLE` or a reset; the dev DB was altered that way (requests lost `reason_category` and `case_note`).
-- Gotchas: saving rows deletes the old ones first (flush) because of the (policy, seq) unique key; the chrome-devtools `fill` on a multi-line textarea doesn't fire React's onChange (use a native setter + input event).
-- `refactor` merged (PR #9), one branch for all follow-up changes:
-   - requests: the nine code-review fixes; list search, filters and sorting (`frontend/src/requestFilter.ts`, kept in the URL); customer reply text, reason category, genuine-case panel, `possible_genuine` flag and the flag bar removed; the screen reads Timeline → Items → Calculation → Decision (one Reason box: optional, required when the amount differs or the calculation is incomplete) → Audit; engine notes (after departure, mid-stay, fee on non-refundable, neighbouring FX rate) listed under the Calculation.
-   - policies: no quote highlight on the review screen; a generic "could not extract" warning only (model, prompt and error stay in the audit); rows read back as plain sentences with full ranges ("Cancelled more than 72 hours before check-in: 0% charge"), inputs say "more than" or "from" (with "including exactly this time"); the last row must still reach the start; one "Policies" menu with Suppliers and PYT tabs (`/policies/suppliers`, `/policies/pyt`); "Add supplier" removed (suppliers come from the booking system); supplier prompt v3 (non-refundable = one 100% row, no flag; eval trap added, 1 run of gpt-6-luna passes).
-
-## Next
-
-1. The full README, only when the user says so.
-- Local run: Postgres via `docker compose up -d db` (port **55432**); port 8000 is taken here, so `uvicorn app.main:app --port 8010` (no `--reload`: it misses changes on this drive) and `API_URL=http://localhost:8010 npx vite` (Vite also misses file changes here: restart it after a frontend change).
+- Subtract datetimes in UTC (same-tzinfo subtraction ignores DST): `engine/timing.py`.
+- No migrations: `app.seed` only creates missing tables. After changing a model, an existing database needs
+  `ALTER TABLE` or a reset (`Base.metadata.drop_all` / `create_all`, then `app.seed`).
+- Two databases on purpose: API tests drop and recreate `trailback_test`; the app uses `trailback`.
+- Saving policy rows deletes the old ones first (flush) because of the (policy, seq) unique key.
+- On some drives file watching misses changes: run uvicorn without `--reload`, and restart Vite after frontend edits.
